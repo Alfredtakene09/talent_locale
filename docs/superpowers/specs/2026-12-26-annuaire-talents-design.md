@@ -33,9 +33,9 @@ Avant une publication sur les stores : signalement d'une fiche, politique de con
 
 ## Style
 
-Repris de Natamkori Scan : violet indigo `#6366F1`, secondaire `#8B5CF6`, cartes arrondies (16), boutons arrondis (12), en-tête en couleur. Repris de Fredev : filtres en pastilles défilantes, barre de navigation en bas, écrans vides avec icône et texte, thème clair ou sombre selon le téléphone.
+Vert sombre uni `#166534`, sans dégradé (demande du 2026-12-26, à la place du violet). Repris de Natamkori Scan : cartes arrondies (16), boutons arrondis (12), en-tête en couleur. Repris de Fredev : filtres en pastilles défilantes, barre de navigation en bas, écrans vides avec icône et texte, thème clair ou sombre selon le téléphone.
 
-Le nom affiché sous l'icône devient « Talents Locaux » (aujourd'hui `talents_local`). Le bandeau DEBUG disparaît. L'icône reste celle de Flutter tant qu'aucun logo n'est fourni.
+Le nom affiché sous l'icône devient « Talents Locaux » (aujourd'hui `talents_local`). Le bandeau DEBUG disparaît. L'icône montre « TL », une étoile et le logo Fredev en pastille.
 
 ## Écrans
 

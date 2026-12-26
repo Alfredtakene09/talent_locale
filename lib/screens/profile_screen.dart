@@ -57,8 +57,7 @@ class _ProfileDetailsState extends State<ProfileDetails> {
               left: 0,
               right: 0,
               height: 104,
-              child: DecoratedBox(
-                  decoration: BoxDecoration(gradient: brandGradient)),
+              child: ColoredBox(color: brandColor),
             ),
             Container(
               width: 128,

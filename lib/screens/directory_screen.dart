@@ -114,7 +114,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
 
   Widget _header() => DecoratedBox(
         decoration: const BoxDecoration(
-          gradient: brandGradient,
+          color: brandColor,
           borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
         ),
         child: SafeArea(
