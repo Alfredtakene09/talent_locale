@@ -11,26 +11,17 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  cupertino_icons: ^1.0.2
+  cupertino_icons: ^2.0.0
   provider: ^6.0.0
-  firebase_core: ^2.0.0
-  firebase_auth: ^4.0.0
-  cloud_firestore: ^4.0.0
-  firebase_storage: ^11.0.0
-  image_picker: ^1.0.0
-  cached_network_image: ^3.3.0
-  geolocator: ^10.0.0
-  google_maps_flutter: ^2.5.0
-  intl: ^0.18.0
-  url_launcher: ^6.2.0
-  share_plus: ^7.0.0
-
+  firebase_core: ^5.3.0
+  firebase_auth: ^7.2.0
+  cloud_firestore: ^7.3.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^2.0.0
+  flutter_lints: ^6.0.0
+  fake_cloud_firestore: ^4.5.0
+  firebase_auth_mocks: ^0.16.0
 
 flutter:
   uses-material-design: true
-  assets:
-    - assets/images/
