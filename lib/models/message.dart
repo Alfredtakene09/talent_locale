@@ -13,21 +13,13 @@ class Message {
     required this.timestamp,
   });
 
-  Map<String, dynamic> toMap() {
-    return {
-      'senderId': senderId,
-      'receiverId': receiverId,
-      'text': text,
-      'timestamp': timestamp,
-    };
-  }
-
   factory Message.fromMap(Map<String, dynamic> map) {
     return Message(
       senderId: map['senderId'] ?? '',
       receiverId: map['receiverId'] ?? '',
       text: map['text'] ?? '',
-      timestamp: (map['timestamp'] as Timestamp).toDate(),
+      // null tant que le serveur n'a pas fixé la date
+      timestamp: (map['timestamp'] as Timestamp?)?.toDate() ?? DateTime.now(),
     );
   }
 }

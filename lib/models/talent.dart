@@ -1,3 +1,15 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+const List<String> talentCategories = [
+  'Musique',
+  'Artisanat',
+  'Cuisine',
+  'Danse',
+  'Photographie',
+  'Design',
+  'Autre',
+];
+
 class Talent {
   final String id;
   final String userId;
@@ -5,8 +17,6 @@ class Talent {
   final String description;
   final List<String> categories;
   final String location;
-  final double rating;
-  final List<String> images;
   final DateTime createdAt;
   final bool isAvailable;
 
@@ -17,26 +27,9 @@ class Talent {
     required this.description,
     required this.categories,
     required this.location,
-    this.rating = 0.0,
-    this.images = const [],
     required this.createdAt,
     this.isAvailable = true,
   });
-
-  Map<String, dynamic> toMap() {
-    return {
-      'id': id,
-      'userId': userId,
-      'title': title,
-      'description': description,
-      'categories': categories,
-      'location': location,
-      'rating': rating,
-      'images': images,
-      'createdAt': createdAt.toIso8601String(),
-      'isAvailable': isAvailable,
-    };
-  }
 
   factory Talent.fromMap(Map<String, dynamic> map) {
     return Talent(
@@ -46,11 +39,21 @@ class Talent {
       description: map['description'] ?? '',
       categories: List<String>.from(map['categories'] ?? []),
       location: map['location'] ?? '',
-      rating: map['rating']?.toDouble() ?? 0.0,
-      images: List<String>.from(map['images'] ?? []),
-      createdAt:
-          DateTime.parse(map['createdAt'] ?? DateTime.now().toIso8601String()),
+      // null tant que le serveur n'a pas fixé la date
+      createdAt: (map['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
       isAvailable: map['isAvailable'] ?? true,
     );
   }
+}
+
+List<Talent> filterTalents(
+  List<Talent> talents, {
+  String category = 'Tous',
+  String city = '',
+}) {
+  final query = city.trim().toLowerCase();
+  return talents
+      .where((t) => category == 'Tous' || t.categories.contains(category))
+      .where((t) => t.location.toLowerCase().contains(query))
+      .toList();
 }

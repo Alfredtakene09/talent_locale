@@ -16,37 +16,14 @@ class TalentCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (talent.images.isNotEmpty)
-            SizedBox(
-              height: 200,
-              width: double.infinity,
-              child: Image.network(
-                talent.images.first,
-                fit: BoxFit.cover,
-              ),
-            ),
           Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        talent.title,
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                    ),
-                    Row(
-                      children: [
-                        const Icon(Icons.star, color: Colors.amber),
-                        const SizedBox(width: 4),
-                        Text(talent.rating.toStringAsFixed(1)),
-                      ],
-                    ),
-                  ],
+                Text(
+                  talent.title,
+                  style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const SizedBox(height: 8),
                 Text(

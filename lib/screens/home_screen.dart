@@ -85,11 +85,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           Expanded(
             child: StreamBuilder<List<Talent>>(
-              stream: _selectedCategory == 'Tous'
-                  ? context.read<TalentService>().getAllTalents()
-                  : context
-                      .read<TalentService>()
-                      .getTalentsByCategory(_selectedCategory),
+              stream: context.read<TalentService>().getAllTalents(),
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
                   return Center(
