@@ -5,10 +5,10 @@ class ChatInput extends StatelessWidget {
   final VoidCallback onSend;
 
   const ChatInput({
-    Key? key,
+    super.key,
     required this.controller,
     required this.onSend,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -18,7 +18,7 @@ class ChatInput extends StatelessWidget {
         color: Colors.white,
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withOpacity(0.5),
+            color: Colors.grey.withValues(alpha: 0.5),
             spreadRadius: 1,
             blurRadius: 5,
             offset: const Offset(0, -1),
@@ -30,8 +30,10 @@ class ChatInput extends StatelessWidget {
           Expanded(
             child: TextField(
               controller: controller,
+              maxLength: 2000,
               decoration: const InputDecoration(
                 hintText: 'Écrivez votre message...',
+                counterText: '',
                 border: InputBorder.none,
                 contentPadding: EdgeInsets.symmetric(horizontal: 16),
               ),
@@ -40,6 +42,7 @@ class ChatInput extends StatelessWidget {
           ),
           IconButton(
             icon: const Icon(Icons.send),
+            tooltip: 'Envoyer',
             color: Theme.of(context).primaryColor,
             onPressed: onSend,
           ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:talents_local/models/talent.dart';
 import 'package:talents_local/screens/auth_screen.dart';
+import 'package:talents_local/screens/conversations_screen.dart';
 import 'package:talents_local/screens/create_talent_screen.dart';
 import 'package:talents_local/screens/talent_detail_screen.dart';
 import 'package:talents_local/services/auth_service.dart';
@@ -41,6 +42,11 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: const Text('Talents Locaux'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.chat),
+            tooltip: 'Conversations',
+            onPressed: () => _openSignedIn(const ConversationsScreen()),
+          ),
           StreamBuilder<User?>(
             stream: _user,
             builder: (context, snapshot) {
