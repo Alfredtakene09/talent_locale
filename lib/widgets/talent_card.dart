@@ -46,19 +46,19 @@ class TalentCard extends StatelessWidget {
                 children: [
                   const Icon(Icons.location_on, size: 16),
                   const SizedBox(width: 4),
-                  Text(talent.location),
+                  Expanded(child: Text(talent.location)),
                 ],
               ),
               const SizedBox(height: 8),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
+                  Expanded(
+                      child: Text(
                     'Disponible: ${talent.isAvailable ? 'Oui' : 'Non'}',
                     style: TextStyle(
                       color: talent.isAvailable ? Colors.green : Colors.red,
                     ),
-                  ),
+                  )),
                   TextButton(
                     onPressed: onTap,
                     child: const Text('Voir plus'),

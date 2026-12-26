@@ -40,8 +40,11 @@ class _TalentDetailScreenState extends State<TalentDetailScreen> {
       setState(() {});
       return;
     }
+    setState(() => _busy = true);
     final author = await _author;
     if (!mounted) return;
+    setState(() => _busy = false);
+    if (!ModalRoute.of(context)!.isCurrent) return;
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => ChatScreen(receiver: author)),
@@ -70,7 +73,8 @@ class _TalentDetailScreenState extends State<TalentDetailScreen> {
     setState(() => _busy = true);
     try {
       await context.read<TalentService>().deleteTalent(widget.talent.id);
-      if (mounted) Navigator.pop(context);
+      // L'utilisateur a pu faire Retour entre-temps.
+      if (mounted && ModalRoute.of(context)!.isCurrent) Navigator.pop(context);
     } catch (_) {
       if (!mounted) return;
       setState(() => _busy = false);
@@ -111,7 +115,7 @@ class _TalentDetailScreenState extends State<TalentDetailScreen> {
               )
             else
               ElevatedButton(
-                onPressed: _contact,
+                onPressed: _busy ? null : _contact,
                 child: const Text('Contacter'),
               ),
           ],

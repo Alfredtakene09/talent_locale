@@ -1,11 +1,16 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:talents_local/models/talent.dart';
+import 'package:talents_local/models/user.dart';
 import 'package:talents_local/screens/auth_screen.dart';
+import 'package:talents_local/screens/chat_screen.dart';
 import 'package:talents_local/screens/home_screen.dart';
+import 'package:talents_local/services/auth_service.dart';
 import 'package:talents_local/services/talent_service.dart';
 
 import 'helpers.dart';
@@ -19,6 +24,14 @@ class CountingTalentService extends TalentService {
     calls++;
     return super.getAllTalents();
   }
+}
+
+class SlowAuthService extends AuthService {
+  SlowAuthService({super.auth, super.firestore});
+  final user = Completer<UserModel>();
+
+  @override
+  Future<UserModel> getUser(String uid) => user.future;
 }
 
 void main() {
@@ -119,5 +132,43 @@ void main() {
     expect(find.text('Contacter'), findsOneWidget);
     expect(find.text('Supprimer'), findsNothing);
     expect(find.textContaining('Utilisateur'), findsOneWidget);
+  });
+
+  testWidgets('une ville longue ne déborde pas', (tester) async {
+    tester.view.physicalSize = const Size(360, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await db
+        .collection('talents')
+        .doc('t1')
+        .update({'location': 'Ville ' * 13});
+    await pumpScreen(
+      tester,
+      const HomeScreen(),
+      auth: MockFirebaseAuth(),
+      db: db,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('double appui sur Contacter : un seul chat', (tester) async {
+    final auth = signedInAs('awa');
+    final service = SlowAuthService(auth: auth, firestore: db);
+    await pumpScreen(
+      tester,
+      const HomeScreen(),
+      auth: auth,
+      db: db,
+      authService: service,
+    );
+    await tester.tap(find.text('Salsa'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Contacter'));
+    await tester.pump();
+    await tester.tap(find.text('Contacter'), warnIfMissed: false);
+    await tester.pump();
+    service.user.complete(UserModel(uid: 'ben', username: 'Ben'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatScreen, skipOffstage: false), findsOneWidget);
   });
 }

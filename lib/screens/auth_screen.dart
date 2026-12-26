@@ -69,7 +69,10 @@ class _AuthScreenState extends State<AuthScreen> {
             )
           : auth.signIn(_emailController.text, _passwordController.text),
     );
-    if (success && mounted) Navigator.pop(context, true);
+    // L'utilisateur a pu faire Retour entre-temps.
+    if (success && mounted && ModalRoute.of(context)!.isCurrent) {
+      Navigator.pop(context, true);
+    }
   }
 
   Future<void> _resetPassword() async {

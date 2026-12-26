@@ -187,6 +187,12 @@ test('chat : envois refusés', async () => {
   );
 });
 
+test('chat : identifiant inversé refusé', async () => {
+  await assertFails(
+    send(as('awa'), 'ben_awa', room({ participants: ['ben', 'awa'] }), message()),
+  );
+});
+
 test('chat : un message ne change plus', async () => {
   const ref = doc(as('awa'), 'chat_rooms/awa_ben/messages/m1');
   await assertFails(updateDoc(ref, { text: 'Autre' }));

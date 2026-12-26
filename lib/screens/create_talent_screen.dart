@@ -15,6 +15,7 @@ class _CreateTalentScreenState extends State<CreateTalentScreen> {
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _cityController = TextEditingController();
+  late final String _talentId = context.read<TalentService>().newTalentId();
   String? _category;
   bool _busy = false;
 
@@ -38,12 +39,14 @@ class _CreateTalentScreenState extends State<CreateTalentScreen> {
     setState(() => _busy = true);
     try {
       await context.read<TalentService>().createTalent(
+            id: _talentId,
             title: _titleController.text,
             description: _descriptionController.text,
             category: _category!,
             location: _cityController.text,
           );
-      if (mounted) Navigator.pop(context);
+      // L'utilisateur a pu faire Retour entre-temps.
+      if (mounted && ModalRoute.of(context)!.isCurrent) Navigator.pop(context);
     } catch (_) {
       if (!mounted) return;
       setState(() => _busy = false);
@@ -83,7 +86,7 @@ class _CreateTalentScreenState extends State<CreateTalentScreen> {
                   for (final category in talentCategories)
                     DropdownMenuItem(value: category, child: Text(category)),
                 ],
-                onChanged: (value) => _category = value,
+                onChanged: _busy ? null : (value) => _category = value,
                 validator: (value) =>
                     value == null ? 'Choisissez une catégorie' : null,
               ),

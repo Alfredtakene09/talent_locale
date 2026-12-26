@@ -15,6 +15,7 @@ Future<void> pumpScreen(
   Widget screen, {
   required MockFirebaseAuth auth,
   required FakeFirebaseFirestore db,
+  AuthService? authService,
   TalentService? talentService,
   ChatService? chatService,
 }) async {
@@ -22,7 +23,7 @@ Future<void> pumpScreen(
     MultiProvider(
       providers: [
         Provider<AuthService>(
-          create: (_) => AuthService(auth: auth, firestore: db),
+          create: (_) => authService ?? AuthService(auth: auth, firestore: db),
         ),
         Provider<TalentService>(
           create: (_) =>
