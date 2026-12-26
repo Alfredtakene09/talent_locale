@@ -194,4 +194,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(await app.profiles.visibleProfiles().first, isEmpty);
   });
+
+  testWidgets('photo non envoyée : la fiche est gardée et la photo signalée',
+      (tester) async {
+    await app.profiles.saveProfile(sampleProfile('awa'), newPhoto: onePixel);
+    final before = app.photos.stored.single;
+    await openMyTalent(tester, signedInAs('awa'));
+    await tapVisible(tester, find.text('Modifier ma fiche'));
+    await tapVisible(tester, find.text('Changer la photo'));
+    await tester.enterText(field('Nom affiché'), 'Awa Nouvelle');
+    app.photos.failOn = (_) => true;
+    await tapVisible(tester, find.text('Enregistrer'));
+    expect(find.textContaining('la photo n\'a pas pu être envoyée'),
+        findsOneWidget);
+    final saved = await app.db.doc('profiles/awa').get();
+    expect(saved['name'], 'Awa Nouvelle');
+    expect(saved['photoPath'], before);
+    expect(app.photos.stored, {before});
+  });
 }

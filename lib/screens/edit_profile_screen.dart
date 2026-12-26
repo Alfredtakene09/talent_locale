@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -72,7 +73,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     setState(() => _busy = true);
     final email = _email.text.trim();
     try {
-      await context.read<ProfileService>().saveProfile(
+      final photoSent = await context.read<ProfileService>().saveProfile(
             Profile(
               uid: widget.uid,
               name: _name.text.trim(),
@@ -90,12 +91,22 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
             newPhoto: _newPhoto,
           );
+      if (!photoSent && mounted) {
+        showMessage(
+            context,
+            'Fiche enregistrée, mais la photo n\'a pas pu être envoyée. '
+            'Réessayez plus tard avec « Modifier ma fiche ».');
+      }
       if (mounted && ModalRoute.of(context)!.isCurrent) Navigator.pop(context);
     } catch (e) {
       debugPrint('Fiche non enregistrée : $e');
       if (mounted) {
-        showMessage(context,
-            'Fiche non enregistrée. Vérifiez votre connexion, puis réessayez.');
+        // Le code dit la vraie cause quand ce n'est pas la connexion.
+        final code = e is FirebaseException ? ' (${e.code})' : '';
+        showMessage(
+            context,
+            'Fiche non enregistrée$code. '
+            'Vérifiez votre connexion, puis réessayez.');
       }
     } finally {
       if (mounted) setState(() => _busy = false);

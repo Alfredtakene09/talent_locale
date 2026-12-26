@@ -104,15 +104,23 @@ class ProfileService {
   /// À garder pour toutes les tentatives d'une même activité : voir [addPost].
   String newId() => _firestore.collection('profiles').doc().id;
 
-  /// Crée ou modifie la fiche. [newPhoto] remplace la photo actuelle.
+  /// Crée ou modifie la fiche. [newPhoto] remplace la photo actuelle ; si elle
+  /// ne part pas, le reste est enregistré quand même et le résultat est false.
   // Les transactions échouent hors ligne, alors qu'une écriture simple
   // attendrait puis partirait plus tard.
-  Future<void> saveProfile(Profile profile, {Uint8List? newPhoto}) async {
+  Future<bool> saveProfile(Profile profile, {Uint8List? newPhoto}) async {
     final doc = _doc(profile.uid);
     var photoPath = profile.photoPath;
+    var photoSent = true;
     if (newPhoto != null) {
-      photoPath = 'profiles/${profile.uid}/${newId()}.jpg';
-      await _photos.upload(photoPath, newPhoto);
+      final path = 'profiles/${profile.uid}/${newId()}.jpg';
+      try {
+        await _photos.upload(path, newPhoto);
+        photoPath = path;
+      } catch (e) {
+        debugPrint('Photo non envoyée : $e');
+        photoSent = false;
+      }
     }
     final optional = {
       'photoPath': photoPath,
@@ -150,6 +158,7 @@ class ProfileService {
       }
     }).timeout(_timeout);
     if (oldPhoto != null && oldPhoto != photoPath) await _discard([oldPhoto!]);
+    return photoSent;
   }
 
   Future<void> setVisible(String uid, bool visible) =>
