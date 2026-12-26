@@ -20,6 +20,11 @@ class HelpScreen extends StatelessWidget {
                 Icons.favorite_border,
                 'Touchez le cœur pour la retrouver dans vos favoris.'
               ),
+              (
+                Icons.rate_review_outlined,
+                'Après une prestation, donnez votre avis sur sa fiche avec un '
+                    'compte Google.'
+              ),
             ]),
             _Section('Promouvoir votre talent', [
               (Icons.star_outline, 'Inscrivez-vous dans « Mon talent ».'),

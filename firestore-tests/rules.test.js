@@ -7,6 +7,7 @@ import {
 } from '@firebase/rules-unit-testing';
 import {
   collection,
+  collectionGroup,
   deleteDoc,
   deleteField,
   doc,
@@ -18,6 +19,7 @@ import {
   setLogLevel,
   updateDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore';
 import { deleteObject, getBytes, listAll, ref, uploadBytes } from 'firebase/storage';
 
@@ -210,10 +212,107 @@ test('signalement : anonyme, contrôlé et illisible', async () => {
   for (const bad of [{ reason: 'Texte libre' }, { createdAt: new Date(0) }, { note: 'x' }]) {
     await assertFails(send(report(bad)));
   }
+  await assertFails(send(report({ reviewUid: 5 })));
+  await assertSucceeds(setDoc(doc(visitor(), 'reports/r2'), report({ reviewUid: 'ben' })));
   await assertSucceeds(send(report()));
   await assertFails(send(report()));
   await assertFails(getDoc(doc(as('awa'), 'reports/r1')));
   await assertFails(getDocs(collection(visitor(), 'reports')));
+});
+
+const google = (uid) =>
+  env.authenticatedContext(uid, { firebase: { sign_in_provider: 'google.com', identities: { 'google.com': ['1'] } } }).firestore();
+const review = (uid, overrides = {}) => ({
+  authorUid: uid,
+  authorName: 'Ben',
+  rating: 4,
+  text: 'Travail soigné',
+  updatedAt: serverTimestamp(),
+  ...overrides,
+});
+const reviewOf = (db, uid) => doc(db, 'profiles/awa/reviews', uid);
+/** L'avis et le total de la fiche, ensemble. */
+const rate = (db, uid, data, ratingCount, ratingSum) => {
+  const batch = writeBatch(db);
+  if (data) batch.set(reviewOf(db, uid), data);
+  else batch.delete(reviewOf(db, uid));
+  batch.update(awa(db), { ratingCount, ratingSum });
+  return batch.commit();
+};
+
+test('avis : compte Google, un seul par personne, jamais sur soi', async () => {
+  await save(profile());
+  await assertFails(rate(as('ben'), 'ben', review('ben'), 1, 4));
+  await assertFails(rate(visitor(), 'ben', review('ben'), 1, 4));
+  await assertFails(rate(google('awa'), 'awa', review('awa'), 1, 4));
+  await assertFails(rate(google('ben'), 'zoe', review('zoe'), 1, 4));
+  await assertFails(rate(google('ben'), 'ben', review('zoe'), 1, 4));
+  for (const bad of [
+    { rating: 0 },
+    { rating: 6 },
+    { rating: 4.5 },
+    { rating: '4' },
+    { text: 'x'.repeat(501) },
+    { authorName: '' },
+    { updatedAt: new Date(0) },
+    { likes: 1 },
+  ]) {
+    await assertFails(rate(google('ben'), 'ben', review('ben', bad), 1, bad.rating ?? 4));
+  }
+  await assertSucceeds(rate(google('ben'), 'ben', review('ben'), 1, 4));
+  await assertSucceeds(getDocs(collection(visitor(), 'profiles/awa/reviews')));
+});
+
+test('avis : le total suit toujours les avis', async () => {
+  await save(profile());
+  const ben = google('ben');
+  await assertFails(setDoc(reviewOf(ben, 'ben'), review('ben')));
+  await assertFails(updateDoc(awa(ben), { ratingCount: 1, ratingSum: 5 }));
+  await assertFails(rate(ben, 'ben', review('ben'), 1, 5));
+  await assertFails(rate(ben, 'ben', review('ben'), 2, 4));
+  await assertSucceeds(rate(ben, 'ben', review('ben'), 1, 4));
+  await assertSucceeds(rate(google('zoe'), 'zoe', review('zoe', { rating: 5 }), 2, 9));
+  // Modifier, puis retirer son avis.
+  await assertFails(rate(ben, 'ben', review('ben', { rating: 1 }), 3, 10));
+  await assertSucceeds(rate(ben, 'ben', review('ben', { rating: 1 }), 2, 6));
+  await assertFails(deleteDoc(reviewOf(ben, 'ben')));
+  await assertFails(rate(google('zoe'), 'ben', null, 1, 5));
+  await assertSucceeds(rate(ben, 'ben', null, 1, 5));
+});
+
+test("avis : le talent ne peut ni les effacer ni changer sa note", async () => {
+  await assertFails(save(profile({ ratingCount: 9, ratingSum: 45 })));
+  await save(profile());
+  await rate(google('ben'), 'ben', review('ben', { rating: 1 }), 1, 1);
+  await assertFails(updateDoc(awa(as('awa')), { ratingSum: 5 }));
+  await assertFails(updateDoc(awa(as('awa')), { ratingCount: deleteField(), ratingSum: deleteField() }));
+  await assertFails(deleteDoc(reviewOf(as('awa'), 'ben')));
+  await assertFails(rate(as('awa'), 'ben', null, 0, 0));
+  await assertSucceeds(updateDoc(awa(as('awa')), { name: 'Awa M.', updatedAt: serverTimestamp() }));
+  // Compte supprimé : la fiche d'abord, puis ses avis.
+  await assertSucceeds(deleteDoc(awa(as('awa'))));
+  await assertSucceeds(getDocs(collection(as('awa'), 'profiles/awa/reviews')));
+  await assertSucceeds(deleteDoc(reviewOf(as('awa'), 'ben')));
+});
+
+test("avis : son auteur l'efface même si la fiche a disparu", async () => {
+  await save(profile());
+  await rate(google('ben'), 'ben', review('ben'), 1, 4);
+  await deleteDoc(awa(as('awa')));
+  await assertFails(deleteDoc(reviewOf(google('zoe'), 'ben')));
+  await assertSucceeds(deleteDoc(reviewOf(google('ben'), 'ben')));
+});
+
+test('avis : fiche masquée, et retrouver ses propres avis', async () => {
+  await save(profile());
+  await rate(google('ben'), 'ben', review('ben'), 1, 4);
+  await updateDoc(awa(as('awa')), { visible: false });
+  await assertFails(getDocs(collection(visitor(), 'profiles/awa/reviews')));
+  await assertFails(rate(google('zoe'), 'zoe', review('zoe'), 2, 8));
+  const by = (db, uid) => getDocs(query(collectionGroup(db, 'reviews'), where('authorUid', '==', uid)));
+  await assertSucceeds(by(google('ben'), 'ben'));
+  await assertFails(by(google('zoe'), 'ben'));
+  await assertSucceeds(rate(google('ben'), 'ben', null, 0, 0));
 });
 
 test('tout le reste est fermé', async () => {

@@ -1,9 +1,62 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+
+/// Fait choisir un compte Google ; null si la personne annule.
+typedef GoogleIdToken = Future<String?> Function();
+
+Future<void>? _googleReady;
+
+// L'identifiant du projet vient de android/app/google-services.json.
+Future<String?> _googleIdToken() async {
+  try {
+    await (_googleReady ??= GoogleSignIn.instance.initialize());
+    final account = await GoogleSignIn.instance.authenticate();
+    return account.authentication.idToken;
+  } on GoogleSignInException catch (e) {
+    if (e.code == GoogleSignInExceptionCode.canceled) return null;
+    rethrow;
+  }
+}
 
 class AuthService {
   final FirebaseAuth _auth;
+  final GoogleIdToken _idToken;
 
-  AuthService({FirebaseAuth? auth}) : _auth = auth ?? FirebaseAuth.instance;
+  AuthService(
+      {FirebaseAuth? auth, GoogleIdToken googleIdToken = _googleIdToken})
+      : _auth = auth ?? FirebaseAuth.instance,
+        _idToken = googleIdToken;
+
+  User? get currentUser => _auth.currentUser;
+
+  UserInfo? get _google => _auth.currentUser?.providerData
+      .where((info) => info.providerId == 'google.com')
+      .firstOrNull;
+
+  bool get hasGoogle => _google != null;
+
+  String? get googleName => _google?.displayName;
+
+  Future<OAuthCredential?> _googleCredential() async {
+    final token = await _idToken();
+    return token == null ? null : GoogleAuthProvider.credential(idToken: token);
+  }
+
+  /// false si la personne annule. Une personne déjà connectée par e-mail garde
+  /// son compte et sa fiche : Google s'y ajoute.
+  Future<bool> signInWithGoogle() async {
+    final credential = await _googleCredential();
+    if (credential == null) return false;
+    final user = _auth.currentUser;
+    if (user == null) {
+      await _auth.signInWithCredential(credential);
+    } else {
+      await user.linkWithCredential(credential);
+      // Les règles de sécurité lisent Google dans le jeton.
+      await user.getIdToken(true);
+    }
+    return true;
+  }
 
   Stream<User?> get authStateChanges => _auth.authStateChanges();
 
@@ -18,12 +71,16 @@ class AuthService {
 
   Future<void> signOut() => _auth.signOut();
 
-  /// Exigé par Firebase avant une suppression de compte.
-  Future<void> confirmPassword(String password) {
+  /// Exigé par Firebase avant une suppression de compte : Google s'il est lié,
+  /// sinon [password]. false si la personne annule.
+  Future<bool> confirmIdentity(String password) async {
     final user = _auth.currentUser!;
-    return user.reauthenticateWithCredential(
-      EmailAuthProvider.credential(email: user.email!, password: password),
-    );
+    final credential = hasGoogle
+        ? await _googleCredential()
+        : EmailAuthProvider.credential(email: user.email!, password: password);
+    if (credential == null) return false;
+    await user.reauthenticateWithCredential(credential);
+    return true;
   }
 
   Future<void> deleteAccount() => _auth.currentUser!.delete();
@@ -35,7 +92,13 @@ String authErrorMessage(FirebaseAuthException e) {
     'user-not-found' ||
     'wrong-password' =>
       'E-mail ou mot de passe incorrect.',
-    'email-already-in-use' => 'Un compte existe déjà avec cet e-mail.',
+    'email-already-in-use' ||
+    'account-exists-with-different-credential' =>
+      'Un compte existe déjà avec cet e-mail.',
+    'credential-already-in-use' =>
+      'Ce compte Google est déjà utilisé. Déconnectez-vous d\'abord, puis '
+          'réessayez.',
+    'user-mismatch' => 'Ce n\'est pas le compte Google de cette fiche.',
     'weak-password' => 'Mot de passe trop court (6 caractères minimum).',
     'invalid-email' => 'Adresse e-mail invalide.',
     'network-request-failed' => 'Pas de connexion Internet.',

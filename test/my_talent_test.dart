@@ -163,4 +163,35 @@ void main() {
     expect(await app.profiles.visibleProfiles().first, isEmpty);
     expect(app.photos.stored, isEmpty);
   });
+
+  testWidgets('s\'inscrire avec Google, ou annuler', (tester) async {
+    await openMyTalent(tester, MockFirebaseAuth(mockUser: googleUser('ben')));
+    await tapVisible(tester, find.text('Promouvoir mon talent'));
+    app.googleToken = null;
+    await tapVisible(tester, find.text('Continuer avec Google'));
+    expect(find.text('Créer mon compte'), findsOneWidget);
+    app.googleToken = 'jeton';
+    await tapVisible(tester, find.text('Continuer avec Google'));
+    expect(find.text('Créer ma fiche'), findsOneWidget);
+  });
+
+  testWidgets('supprimer un compte Google : sans mot de passe, annulable',
+      (tester) async {
+    await app.profiles.saveProfile(sampleProfile('ben'));
+    await openMyTalent(
+        tester, MockFirebaseAuth(signedIn: true, mockUser: googleUser('ben')));
+    await tester.tap(find.byTooltip('Compte'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Supprimer mon compte'));
+    await tester.pumpAndSettle();
+    expect(find.text('Votre mot de passe'), findsNothing);
+    app.googleToken = null;
+    await tester.tap(find.text('Supprimer'));
+    await tester.pumpAndSettle();
+    expect(await app.profiles.visibleProfiles().first, hasLength(1));
+    app.googleToken = 'jeton';
+    await tester.tap(find.text('Supprimer'));
+    await tester.pumpAndSettle();
+    expect(await app.profiles.visibleProfiles().first, isEmpty);
+  });
 }

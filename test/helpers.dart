@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -86,6 +86,7 @@ class TestApp {
   final opened = <Uri>[];
   final shared = <String>[];
   bool canOpen = true;
+  String? googleToken = 'jeton';
   late final profiles = ProfileService(photos: photos, firestore: db);
 
   Future<void> pump(WidgetTester tester, {MockFirebaseAuth? auth}) async {
@@ -93,7 +94,10 @@ class TestApp {
     await tester.pumpWidget(MyApp(
       favorites: Favorites(prefs),
       shareText: (text) async => shared.add(text),
-      auth: AuthService(auth: auth ?? MockFirebaseAuth()),
+      auth: AuthService(
+        auth: auth ?? MockFirebaseAuth(),
+        googleIdToken: () async => googleToken,
+      ),
       photos: photos,
       profiles: profiles,
       openLink: (uri) async {
@@ -107,3 +111,18 @@ class TestApp {
 
 MockFirebaseAuth signedInAs(String uid) => MockFirebaseAuth(
     signedIn: true, mockUser: MockUser(uid: uid, email: 'awa@example.com'));
+
+MockUser googleUser(String uid) => MockUser(
+      uid: uid,
+      email: '$uid@example.com',
+      providerData: [
+        // ignore: invalid_use_of_protected_member, seul constructeur utilisable
+        UserInfo.fromJson({
+          'uid': uid,
+          'displayName': 'Ben Google',
+          'isAnonymous': false,
+          'isEmailVerified': true,
+          'providerId': 'google.com',
+        }),
+      ],
+    );

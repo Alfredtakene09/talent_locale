@@ -11,14 +11,31 @@ import 'package:talents_local/theme.dart';
 import 'package:talents_local/video_link.dart';
 import 'package:talents_local/widgets/common.dart';
 import 'package:talents_local/widgets/profile_grid.dart';
+import 'package:talents_local/widgets/report.dart';
+import 'package:talents_local/widgets/reviews.dart';
 
 /// Fiche publique d'un talent.
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen(this.profile, {super.key});
   final Profile profile;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  late final _profile =
+      context.read<ProfileService>().profile(widget.profile.uid);
+
+  // Suit la fiche : la note change dès qu'un avis est publié.
+  @override
+  Widget build(BuildContext context) => StreamBuilder<Profile?>(
+        stream: _profile,
+        builder: (context, snapshot) =>
+            _page(context, snapshot.data ?? widget.profile),
+      );
+
+  Widget _page(BuildContext context, Profile profile) => Scaffold(
         appBar: AppBar(
           title: Text(profile.name),
           actions: [
@@ -31,7 +48,7 @@ class ProfileScreen extends StatelessWidget {
             IconButton(
               tooltip: 'Signaler cette fiche',
               icon: const Icon(Icons.flag_outlined),
-              onPressed: () => _report(context, profile),
+              onPressed: () => reportContent(context, profile.uid),
             ),
           ],
         ),
@@ -51,39 +68,6 @@ Future<void> shareProfile(BuildContext context, Profile profile) async {
       showMessage(context, 'Partage impossible sur cet appareil.');
     }
   }
-}
-
-Future<void> _report(BuildContext context, Profile profile) async {
-  final service = context.read<ProfileService>();
-  final reason = await showDialog<String>(
-    context: context,
-    builder: (context) => SimpleDialog(
-      title: const Text('Pourquoi signaler cette fiche ?'),
-      children: [
-        for (final reason in reportReasons)
-          SimpleDialogOption(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-            onPressed: () => Navigator.pop(context, reason),
-            child: Text(reason),
-          ),
-        SimpleDialogOption(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          onPressed: () => Navigator.pop(context),
-          child: Text('Annuler',
-              style: TextStyle(color: Theme.of(context).colorScheme.primary)),
-        ),
-      ],
-    ),
-  );
-  if (reason == null) return;
-  var message = 'Merci, votre signalement a été envoyé.';
-  try {
-    await service.report(profile.uid, reason);
-  } catch (e) {
-    debugPrint('Signalement non envoyé : $e');
-    message = 'Signalement non envoyé. Vérifiez votre connexion.';
-  }
-  if (context.mounted) showMessage(context, message);
 }
 
 /// Contenu d'une fiche. [actions] et [onDeletePost] servent au propriétaire.
@@ -141,6 +125,11 @@ class _ProfileDetailsState extends State<ProfileDetails> {
               Text('${profile.headline} · ${profile.place}',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+              if (profile.ratingCount > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Center(child: RatingLabel(profile)),
+                ),
               const SizedBox(height: 16),
               ContactButtons(profile),
               ...widget.actions,
@@ -150,6 +139,7 @@ class _ProfileDetailsState extends State<ProfileDetails> {
                 stream: _posts,
                 builder: (context, snapshot) => _activities(snapshot),
               ),
+              ReviewsSection(profile),
             ],
           ),
         ),
@@ -170,7 +160,7 @@ class _ProfileDetailsState extends State<ProfileDetails> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (photos.isNotEmpty) ...[
-          const _SectionTitle('Photos'),
+          const SectionTitle('Photos'),
           SizedBox(
             height: 104,
             child: ListView.separated(
@@ -184,7 +174,7 @@ class _ProfileDetailsState extends State<ProfileDetails> {
             ),
           ),
         ],
-        if (posts.isNotEmpty) const _SectionTitle('Activités'),
+        if (posts.isNotEmpty) const SectionTitle('Activités'),
         for (final post in posts)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -193,17 +183,6 @@ class _ProfileDetailsState extends State<ProfileDetails> {
       ],
     );
   }
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 24, bottom: 8),
-        child: Text(text, style: Theme.of(context).textTheme.titleMedium),
-      );
 }
 
 /// Boutons des seuls moyens de contact renseignés.

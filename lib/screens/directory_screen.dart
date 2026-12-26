@@ -182,10 +182,15 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
               _MenuPill<ProfileSort>(
                 icon: Icons.sort,
                 tooltip: 'Trier',
-                label: _sort == ProfileSort.recent ? 'Actifs' : 'Nom',
+                label: switch (_sort) {
+                  ProfileSort.recent => 'Actifs',
+                  ProfileSort.rating => 'Mieux notés',
+                  ProfileSort.name => 'Nom',
+                },
                 selected: false,
                 options: const {
                   ProfileSort.recent: 'Actifs récemment',
+                  ProfileSort.rating: 'Mieux notés',
                   ProfileSort.name: 'Nom',
                 },
                 onSelected: (value) => setState(() => _sort = value),

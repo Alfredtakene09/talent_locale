@@ -35,7 +35,12 @@ void main() async {
       .useStorageEmulator(host, 9199, automaticHostMapping: false);
   final photos = Photos(host: 'http://$host:9199');
   runApp(MyApp(
-    auth: AuthService(),
+    // Le vrai choix de compte exige un projet Firebase : ici, un faux client.
+    auth: AuthService(
+      googleIdToken: () async => '{"sub":"client-essai",'
+          '"email":"client@example.com","email_verified":true,'
+          '"name":"Client Essai"}',
+    ),
     photos: photos,
     profiles: ProfileService(photos: photos),
     favorites: Favorites(await SharedPreferences.getInstance()),

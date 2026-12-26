@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:talents_local/models/post.dart';
 import 'package:talents_local/models/profile.dart';
+import 'package:talents_local/models/review.dart';
 import 'package:talents_local/services/photos.dart';
 
 class ProfileService {
@@ -36,11 +37,67 @@ class ProfileService {
       .snapshots()
       .map((s) => [for (final d in s.docs) Post.fromMap(d.id, d.data())]);
 
+  CollectionReference<Map<String, dynamic>> _reviews(String uid) =>
+      _doc(uid).collection('reviews');
+
+  Stream<List<Review>> reviews(String uid) => _reviews(uid)
+      .orderBy('updatedAt', descending: true)
+      .snapshots()
+      .map((s) => [for (final d in s.docs) Review.fromMap(d.data())]);
+
+  Future<Review?> review(String uid, String authorUid) async {
+    final doc = await _reviews(uid)
+        .doc(authorUid)
+        .get(const GetOptions(source: Source.server))
+        .timeout(_timeout);
+    return doc.exists ? Review.fromMap(doc.data()!) : null;
+  }
+
+  /// Crée ou remplace l'avis de son auteur. Le total de la fiche change avec :
+  /// les règles refusent l'un sans l'autre.
+  Future<void> saveReview(String uid, Review review) =>
+      _firestore.runTransaction((transaction) async {
+        final doc = _reviews(uid).doc(review.authorUid);
+        final old = (await transaction.get(doc)).data()?['rating'] as int?;
+        transaction.set(doc, {
+          'authorUid': review.authorUid,
+          'authorName': review.authorName,
+          'rating': review.rating,
+          'text': review.text,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+        transaction.update(_doc(uid), {
+          'ratingCount': FieldValue.increment(old == null ? 1 : 0),
+          'ratingSum': FieldValue.increment(review.rating - (old ?? 0)),
+        });
+      }).timeout(_timeout);
+
+  Future<void> deleteReview(String uid, String authorUid) async {
+    final doc = _reviews(uid).doc(authorUid);
+    try {
+      await _firestore.runTransaction((transaction) async {
+        final old = (await transaction.get(doc)).data()?['rating'] as int?;
+        if (old == null) return;
+        transaction.delete(doc);
+        transaction.update(_doc(uid), {
+          'ratingCount': FieldValue.increment(-1),
+          'ratingSum': FieldValue.increment(-old),
+        });
+      }).timeout(_timeout);
+    } on FirebaseException catch (e) {
+      // Fiche supprimée, donc plus de total : Firestore répond alors
+      // permission-denied. Si elle existe, les règles refusent aussi ceci.
+      if (e.code != 'not-found' && e.code != 'permission-denied') rethrow;
+      await doc.delete().timeout(_timeout);
+    }
+  }
+
   /// Signalement anonyme, à lire dans la console Firebase.
-  Future<void> report(String uid, String reason) =>
+  Future<void> report(String uid, String reason, {String? reviewUid}) =>
       _firestore.collection('reports').add({
         'profileUid': uid,
         'reason': reason,
+        if (reviewUid != null) 'reviewUid': reviewUid,
         'createdAt': FieldValue.serverTimestamp(),
       }).timeout(_timeout);
 
@@ -160,8 +217,16 @@ class ProfileService {
     await _discard(post.photoPaths);
   }
 
-  /// Efface photos, activités et fiche. Peut être relancé après un échec.
+  /// Efface photos, activités, fiche et avis donnés ou reçus. Peut être relancé après un échec.
   Future<void> deleteAll(String uid) async {
+    final given = await _firestore
+        .collectionGroup('reviews')
+        .where('authorUid', isEqualTo: uid)
+        .get(const GetOptions(source: Source.server))
+        .timeout(_timeout);
+    for (final review in given.docs) {
+      await deleteReview(review.reference.parent.parent!.id, uid);
+    }
     final posts = await _posts(uid)
         .get(const GetOptions(source: Source.server))
         .timeout(_timeout);
@@ -169,6 +234,13 @@ class ProfileService {
       await post.reference.delete().timeout(_timeout);
     }
     await _doc(uid).delete().timeout(_timeout);
+    // Après la fiche : les règles interdisent d'effacer un avis reçu avant.
+    final received = await _reviews(uid)
+        .get(const GetOptions(source: Source.server))
+        .timeout(_timeout);
+    for (final review in received.docs) {
+      await review.reference.delete().timeout(_timeout);
+    }
     await _photos.deleteAll(uid);
   }
 

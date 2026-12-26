@@ -19,7 +19,7 @@ Demande du porteur du projet : l'app actuelle est « trop moche ». L'accueil do
 
 Inclus : accueil, fiche publique, contact direct, inscription, création et modification de sa fiche, publications, masquage de la fiche, suppression du compte et de ses données, favoris, partage, signalement, nouveau style.
 
-Exclus, pour plus tard : avis, notifications, carte, plusieurs langues, envoi de vidéos dans l'app, iOS.
+Exclus, pour plus tard : notifications, carte, plusieurs langues, envoi de vidéos dans l'app, iOS.
 
 Avant une publication sur les stores : politique de confidentialité, signature de release.
 
@@ -40,6 +40,12 @@ Le nom affiché sous l'icône devient « Talents Locaux » (aujourd'hui `talents
 ## Ajouts du 2026-12-26
 
 Demandés après le premier essai : menu à gauche (bouton de fermeture, geste, Retour), et fonctions laissées au choix : favoris gardés sur le téléphone, partage d'une fiche en texte, signalement anonyme (`reports`, lu dans la console Firebase), aide et conseils de prudence.
+
+Puis, le même jour : connexion Google, et avis des clients (1 à 5 étoiles, commentaire facultatif).
+
+- Un avis exige un compte Google, un seul par talent, jamais sur soi. Contacter reste possible sans compte.
+- L'avis est dans `profiles/{uid}/reviews/{auteur}` ; `ratingCount` et `ratingSum` sont sur la fiche. Les règles exigent que les deux changent ensemble, sans serveur.
+- Le talent ne peut pas effacer un avis, seulement le signaler. Effacer un avis dans la console demande de corriger aussi `ratingCount` et `ratingSum`.
 
 ## Écrans
 

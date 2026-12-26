@@ -41,6 +41,34 @@ service cloud.firestore {
         && value.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$');
     }
 
+    function hasGoogle() {
+      return request.auth != null
+        && 'google.com' in request.auth.token.firebase.identities;
+    }
+
+    // Note donnée par la personne connectée à ce talent ; 0 = pas d'avis.
+    function myRating(uid) {
+      let path = /databases/$(database)/documents/profiles/$(uid)/reviews/$(request.auth.uid);
+      return exists(path) ? get(path).data.rating : 0;
+    }
+
+    function myRatingAfter(uid) {
+      let path = /databases/$(database)/documents/profiles/$(uid)/reviews/$(request.auth.uid);
+      return existsAfter(path) ? getAfter(path).data.rating : 0;
+    }
+
+    // Le total de la fiche change exactement comme l'avis de la personne
+    // connectée. Vérifié des deux côtés : ni avis sans total, ni l'inverse.
+    function totalFollowsReview(uid, before, after) {
+      let was = myRating(uid);
+      let now = myRatingAfter(uid);
+      return after.get('ratingCount', 0) is int
+        && after.get('ratingSum', 0) is int
+        && after.get('ratingCount', 0) == before.get('ratingCount', 0)
+             + (now > 0 ? 1 : 0) - (was > 0 ? 1 : 0)
+        && after.get('ratingSum', 0) == before.get('ratingSum', 0) + now - was;
+    }
+
     // Une photo vient toujours du dossier Storage de son auteur.
     function isPhoto(value, uid) {
       return value is string
@@ -61,7 +89,9 @@ service cloud.firestore {
       allow create: if request.resource.data.keys().hasAll(['profileUid',
              'reason', 'createdAt'])
         && request.resource.data.keys().hasOnly(['profileUid', 'reason',
-             'createdAt'])
+             'createdAt', 'reviewUid'])
+        && (!('reviewUid' in request.resource.data)
+            || isText(request.resource.data.reviewUid, 1, 128))
         && isText(request.resource.data.profileUid, 1, 128)
         && exists(/databases/$(database)/documents/profiles/$(request.resource.data.profileUid))
         && request.resource.data.reason in reportReasons()
@@ -76,7 +106,8 @@ service cloud.firestore {
               'city', 'bio', 'visible', 'createdAt', 'updatedAt'])
           && data.keys().hasOnly(['name', 'headline', 'category', 'province',
               'city', 'bio', 'visible', 'createdAt', 'updatedAt',
-              'photoPath', 'whatsapp', 'phone', 'email'])
+              'photoPath', 'whatsapp', 'phone', 'email', 'ratingCount',
+              'ratingSum'])
           && isText(data.name, 2, 50)
           && isText(data.headline, 2, 60)
           && data.category in categories()
@@ -91,17 +122,27 @@ service cloud.firestore {
           && (!('email' in data) || isEmail(data.email));
       }
 
+      function changed() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+
       allow get: if isUser(uid) || resource.data.visible == true;
       allow list: if resource.data.visible == true;
       allow create: if isUser(uid)
         && isProfile(request.resource.data)
+        && !request.resource.data.keys().hasAny(['ratingCount', 'ratingSum'])
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
       allow update: if isUser(uid)
         && isProfile(request.resource.data)
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.updatedAt in
-             [request.time, resource.data.updatedAt];
+             [request.time, resource.data.updatedAt]
+        && !changed().hasAny(['ratingCount', 'ratingSum']);
+      // Un client qui donne, modifie ou retire son avis.
+      allow update: if request.auth != null
+        && changed().hasOnly(['ratingCount', 'ratingSum'])
+        && totalFollowsReview(uid, resource.data, request.resource.data);
       allow delete: if isUser(uid);
 
       match /posts/{postId} {
@@ -131,6 +172,47 @@ service cloud.firestore {
           && request.resource.data.createdAt == request.time;
         allow delete: if isUser(uid);
       }
+
+      // Un avis par compte : son identifiant est celui de l'auteur.
+      match /reviews/{authorUid} {
+        function profilePath() {
+          return /databases/$(database)/documents/profiles/$(uid);
+        }
+
+        function isReview(data) {
+          return data.keys().hasAll(['authorUid', 'authorName', 'rating',
+                'text', 'updatedAt'])
+            && data.keys().hasOnly(['authorUid', 'authorName', 'rating',
+                'text', 'updatedAt'])
+            && data.authorUid == authorUid
+            && isText(data.authorName, 2, 50)
+            && data.rating is int && data.rating >= 1 && data.rating <= 5
+            && isText(data.text, 0, 500)
+            && data.updatedAt == request.time;
+        }
+
+        allow read: if isUser(uid)
+          || get(profilePath()).data.visible == true;
+        allow create, update: if isUser(authorUid)
+          && hasGoogle()
+          && authorUid != uid
+          && isReview(request.resource.data)
+          && get(profilePath()).data.visible == true
+          && totalFollowsReview(uid, get(profilePath()).data,
+               getAfter(profilePath()).data);
+        allow delete: if isUser(authorUid)
+          && (!existsAfter(profilePath())
+              || totalFollowsReview(uid, get(profilePath()).data,
+                   getAfter(profilePath()).data));
+        // Le talent n'efface pas un avis, sauf avec toute sa fiche.
+        allow delete: if isUser(uid) && !existsAfter(profilePath());
+      }
+    }
+
+    // Pour effacer ses avis avec son compte.
+    match /{path=**}/reviews/{authorUid} {
+      allow read: if request.auth != null
+        && resource.data.authorUid == request.auth.uid;
     }
   }
 }

@@ -64,6 +64,8 @@ class Profile {
   final String? phone;
   final String? email;
   final bool visible;
+  final int ratingCount;
+  final int ratingSum;
   final DateTime updatedAt;
 
   Profile({
@@ -79,6 +81,8 @@ class Profile {
     this.phone,
     this.email,
     this.visible = true,
+    this.ratingCount = 0,
+    this.ratingSum = 0,
     required this.updatedAt,
   });
 
@@ -95,9 +99,17 @@ class Profile {
         phone: map['phone'],
         email: map['email'],
         visible: map['visible'] ?? false,
+        ratingCount: map['ratingCount'] ?? 0,
+        ratingSum: map['ratingSum'] ?? 0,
         // null tant que le serveur n'a pas fixé la date
         updatedAt: (map['updatedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
       );
+
+  /// Moyenne des notes ; 0 sans avis.
+  double get rating => ratingCount == 0 ? 0 : ratingSum / ratingCount;
+
+  /// Trois notes moyennes d'office : un seul 5 ne dépasse pas vingt avis à 4,8.
+  double get _rank => (ratingSum + 3 * 3) / (ratingCount + 3);
 
   /// « N'Djamena » plutôt que « N'Djamena, N'Djamena ».
   String get place =>
@@ -111,7 +123,7 @@ class Profile {
       .join();
 }
 
-enum ProfileSort { recent, name }
+enum ProfileSort { recent, rating, name }
 
 const _accents = {
   'à': 'a', 'â': 'a', 'ä': 'a', 'ç': 'c', 'é': 'e', 'è': 'e', 'ê': 'e', //
@@ -139,6 +151,7 @@ List<Profile> filterProfiles(
   }).toList()
     ..sort((a, b) => switch (sort) {
           ProfileSort.recent => b.updatedAt.compareTo(a.updatedAt),
+          ProfileSort.rating => b._rank.compareTo(a._rank),
           ProfileSort.name => _fold(a.name).compareTo(_fold(b.name)),
         });
 }

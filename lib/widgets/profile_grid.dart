@@ -4,6 +4,7 @@ import 'package:talents_local/models/profile.dart';
 import 'package:talents_local/screens/profile_screen.dart';
 import 'package:talents_local/services/favorites.dart';
 import 'package:talents_local/widgets/common.dart';
+import 'package:talents_local/widgets/reviews.dart';
 
 /// Grille de fiches, à placer dans un CustomScrollView.
 class ProfileGrid extends StatelessWidget {
@@ -54,6 +55,20 @@ class _ProfileCard extends StatelessWidget {
                   alignment: Alignment.topRight,
                   child: FavoriteButton(profile, onPhoto: true),
                 ),
+                if (profile.ratingCount > 0)
+                  Align(
+                    alignment: Alignment.bottomLeft,
+                    child: Container(
+                      margin: const EdgeInsets.all(6),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: Colors.black54,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: RatingLabel(profile, color: Colors.white),
+                    ),
+                  ),
               ]),
             ),
             Padding(

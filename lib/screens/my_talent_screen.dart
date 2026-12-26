@@ -241,6 +241,7 @@ class _DeleteAccountDialog extends StatefulWidget {
 }
 
 class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
+  late final _google = context.read<AuthService>().hasGoogle;
   final _password = TextEditingController();
   bool _busy = false;
   String? _error;
@@ -252,7 +253,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
   }
 
   Future<void> _delete() async {
-    if (_password.text.isEmpty) {
+    if (!_google && _password.text.isEmpty) {
       setState(() => _error = 'Mot de passe requis');
       return;
     }
@@ -263,8 +264,11 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
     final auth = context.read<AuthService>();
     final profiles = context.read<ProfileService>();
     try {
-      // D'abord le mot de passe : rien n'est effacé s'il est faux.
-      await auth.confirmPassword(_password.text);
+      // D'abord l'identité : rien n'est effacé si elle n'est pas confirmée.
+      if (!await auth.confirmIdentity(_password.text)) {
+        if (mounted) setState(() => _busy = false);
+        return;
+      }
       await profiles.deleteAll(widget.uid);
       await auth.deleteAccount();
       if (mounted) Navigator.pop(context);
@@ -283,16 +287,24 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
         title: const Text('Supprimer mon compte ?'),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('Votre fiche, vos photos et vos activités seront '
-                'supprimées définitivement.'),
+            const Text('Votre fiche, vos photos, vos activités et vos avis '
+                'seront supprimés définitivement.'),
             const SizedBox(height: 16),
-            TextField(
-              controller: _password,
-              obscureText: true,
-              enabled: !_busy,
-              decoration: InputDecoration(
-                  labelText: 'Votre mot de passe', errorText: _error),
-            ),
+            if (_google)
+              Text(
+                _error ?? 'Google vous demandera de confirmer votre compte.',
+                style: _error == null
+                    ? null
+                    : TextStyle(color: Theme.of(context).colorScheme.error),
+              )
+            else
+              TextField(
+                controller: _password,
+                obscureText: true,
+                enabled: !_busy,
+                decoration: InputDecoration(
+                    labelText: 'Votre mot de passe', errorText: _error),
+              ),
           ]),
         ),
         actions: [

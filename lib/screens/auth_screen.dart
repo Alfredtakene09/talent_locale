@@ -35,7 +35,8 @@ class _AuthScreenState extends State<AuthScreen> {
       return true;
     } on FirebaseAuthException catch (e) {
       if (mounted) showMessage(context, authErrorMessage(e));
-    } catch (_) {
+    } catch (e) {
+      debugPrint('Connexion impossible : $e');
       if (mounted) {
         showMessage(context, 'Une erreur est survenue. Réessayez.');
       }
@@ -51,10 +52,19 @@ class _AuthScreenState extends State<AuthScreen> {
     final success = await _run(() => _isSignUp
         ? auth.signUp(_email.text, _password.text)
         : auth.signIn(_email.text, _password.text));
+    if (success) _close();
+  }
+
+  Future<void> _google() async {
+    final auth = context.read<AuthService>();
+    var signedIn = false;
+    await _run(() async => signedIn = await auth.signInWithGoogle());
+    if (signedIn) _close();
+  }
+
+  void _close() {
     // L'utilisateur a pu faire Retour entre-temps.
-    if (success && mounted && ModalRoute.of(context)!.isCurrent) {
-      Navigator.pop(context);
-    }
+    if (mounted && ModalRoute.of(context)!.isCurrent) Navigator.pop(context);
   }
 
   Future<void> _resetPassword() async {
@@ -85,6 +95,12 @@ class _AuthScreenState extends State<AuthScreen> {
         if (_isSignUp)
           const Text('Votre e-mail de connexion reste privé. Vous choisirez '
               'ensuite les coordonnées à afficher sur votre fiche.'),
+        OutlinedButton.icon(
+          onPressed: _busy ? null : _google,
+          icon: const Icon(Icons.account_circle_outlined),
+          label: const Text('Continuer avec Google'),
+        ),
+        const Text('ou avec votre e-mail', textAlign: TextAlign.center),
         TextFormField(
           controller: _email,
           decoration: const InputDecoration(labelText: 'E-mail'),
