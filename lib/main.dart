@@ -1,7 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:talents_local/screens/home_screen.dart';
+import 'package:talents_local/services/auth_service.dart';
+import 'package:talents_local/services/chat_service.dart';
 import 'package:talents_local/services/talent_service.dart';
 
 void main() async {
@@ -11,15 +13,15 @@ void main() async {
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({Key? key}) : super(key: key);
+  const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        Provider<TalentService>(
-          create: (_) => TalentService(),
-        ),
+        Provider<AuthService>(create: (_) => AuthService()),
+        Provider<TalentService>(create: (_) => TalentService()),
+        Provider<ChatService>(create: (_) => ChatService()),
       ],
       child: MaterialApp(
         title: 'Talents Locaux',
