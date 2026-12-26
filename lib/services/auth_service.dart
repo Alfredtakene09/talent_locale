@@ -1,15 +1,16 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:talents_local/firebase_options.dart';
 
 /// Fait choisir un compte Google ; null si la personne annule.
 typedef GoogleIdToken = Future<String?> Function();
 
 Future<void>? _googleReady;
 
-// L'identifiant du projet vient de android/app/google-services.json.
 Future<String?> _googleIdToken() async {
   try {
-    await (_googleReady ??= GoogleSignIn.instance.initialize());
+    await (_googleReady ??=
+        GoogleSignIn.instance.initialize(serverClientId: googleServerClientId));
     final account = await GoogleSignIn.instance.authenticate();
     return account.authentication.idToken;
   } on GoogleSignInException catch (e) {

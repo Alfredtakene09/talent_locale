@@ -6,14 +6,14 @@ Android est la seule plateforme visée pour l'instant.
 
 ## Lancer
 
-L'app a besoin d'un projet Firebase avec les connexions par e-mail et par Google, Firestore et Storage activés (Storage exige le forfait Blaze).
+L'app utilise le projet Firebase `talent-local-3ea09`, décrit dans `lib/firebase_options.dart` : connexions par e-mail et par Google, Firestore et Storage (qui exige le forfait Blaze).
 
 ```powershell
 flutter pub get
 flutter run
 ```
 
-Pour Google, enregistrer aussi l'empreinte SHA-1 de la clé de signature dans la console Firebase, puis placer `google-services.json` dans `android/app` avec le plugin Gradle Google Services (`flutterfire configure` le fait).
+Google n'accepte que les clés de signature connues : l'empreinte SHA-1 de chaque nouveau PC ou de la clé de publication s'ajoute dans la console Firebase, paramètres du projet.
 
 ## Essayer sans projet Firebase
 
@@ -53,7 +53,7 @@ Les ports de l'essai local sont les mêmes : arrêtez-le avant.
 Remplace les règles en place dans le projet indiqué :
 
 ```powershell
-firestore-tests\node_modules\.bin\firebase deploy --only "firestore,storage" --project <id-du-projet>
+firestore-tests\node_modules\.bin\firebase deploy --only "firestore,storage" --project talent-local-3ea09
 ```
 
 ## Icône

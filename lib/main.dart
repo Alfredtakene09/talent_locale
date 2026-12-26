@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:talents_local/firebase_options.dart';
 import 'package:talents_local/screens/home_shell.dart';
 import 'package:talents_local/services/auth_service.dart';
 import 'package:talents_local/services/favorites.dart';
@@ -25,7 +26,7 @@ Future<bool> _openLink(Uri uri) =>
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
+  await Firebase.initializeApp(options: firebaseOptions);
   final photos = Photos();
   runApp(MyApp(
     auth: AuthService(),
