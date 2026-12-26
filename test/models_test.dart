@@ -70,6 +70,7 @@ void main() {
 
     expect(listOf('categories'), talentCategories);
     expect(listOf('provinces'), provinces);
+    expect(listOf('reportReasons'), reportReasons);
     expect(talentCategories, hasLength(13));
     expect(provinces, hasLength(23));
   });

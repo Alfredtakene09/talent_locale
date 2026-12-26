@@ -17,11 +17,11 @@ Demande du porteur du projet : l'app actuelle est « trop moche ». L'accueil do
 
 ## Périmètre
 
-Inclus : accueil, fiche publique, contact direct, inscription, création et modification de sa fiche, publications, masquage de la fiche, suppression du compte et de ses données, nouveau style.
+Inclus : accueil, fiche publique, contact direct, inscription, création et modification de sa fiche, publications, masquage de la fiche, suppression du compte et de ses données, favoris, partage, signalement, nouveau style.
 
-Exclus, pour plus tard : avis, favoris, notifications, carte, plusieurs langues, partage de fiche, envoi de vidéos dans l'app, iOS.
+Exclus, pour plus tard : avis, notifications, carte, plusieurs langues, envoi de vidéos dans l'app, iOS.
 
-Avant une publication sur les stores : signalement d'une fiche, politique de confidentialité, signature de release.
+Avant une publication sur les stores : politique de confidentialité, signature de release.
 
 ## Approches étudiées
 
@@ -36,6 +36,10 @@ Avant une publication sur les stores : signalement d'une fiche, politique de con
 Vert sombre uni `#166534`, sans dégradé (demande du 2026-12-26, à la place du violet). Repris de Natamkori Scan : cartes arrondies (16), boutons arrondis (12), en-tête en couleur. Repris de Fredev : filtres en pastilles défilantes, barre de navigation en bas, écrans vides avec icône et texte, thème clair ou sombre selon le téléphone.
 
 Le nom affiché sous l'icône devient « Talents Locaux » (aujourd'hui `talents_local`). Le bandeau DEBUG disparaît. L'icône montre « TL », une étoile et le logo Fredev en pastille.
+
+## Ajouts du 2026-12-26
+
+Demandés après le premier essai : menu à gauche (bouton de fermeture, geste, Retour), et fonctions laissées au choix : favoris gardés sur le téléphone, partage d'une fiche en texte, signalement anonyme (`reports`, lu dans la console Firebase), aide et conseils de prudence.
 
 ## Écrans
 

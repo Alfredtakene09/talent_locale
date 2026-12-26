@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:talents_local/models/profile.dart';
-import 'package:talents_local/screens/profile_screen.dart';
 import 'package:talents_local/services/profile_service.dart';
 import 'package:talents_local/theme.dart';
+import 'package:talents_local/widgets/app_menu.dart';
 import 'package:talents_local/widgets/common.dart';
+import 'package:talents_local/widgets/profile_grid.dart';
 
 /// L'accueil : tous les talents visibles, sans compte.
 class DirectoryScreen extends StatefulWidget {
@@ -88,21 +89,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                 ),
               ));
             }
-            return SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-              sliver: SliverGrid.builder(
-                gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: 240,
-                  // Le texte grandit avec le réglage du téléphone.
-                  mainAxisExtent:
-                      144 + MediaQuery.textScalerOf(context).scale(72),
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                ),
-                itemCount: profiles.length,
-                itemBuilder: (_, index) => _ProfileCard(profiles[index]),
-              ),
-            );
+            return ProfileGrid(profiles);
           },
         ),
       ],
@@ -120,16 +107,27 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
         child: SafeArea(
           bottom: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Talents Locaux',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      color: Colors.white, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 2),
+                Row(children: [
+                  // Aligne l'icône du menu sur le texte du dessous.
+                  Transform.translate(
+                    offset: const Offset(-12, 0),
+                    child: const MenuButton(color: Colors.white),
+                  ),
+                  Expanded(
+                    child: Text(
+                      'Talents Locaux',
+                      style: Theme.of(context)
+                          .textTheme
+                          .headlineSmall
+                          ?.copyWith(
+                              color: Colors.white, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ]),
                 const Text(
                   'Trouvez la bonne personne près de vous',
                   style: TextStyle(color: Colors.white),
@@ -245,43 +243,4 @@ class _MenuPill<T> extends StatelessWidget {
               : null,
         ),
       );
-}
-
-class _ProfileCard extends StatelessWidget {
-  const _ProfileCard(this.profile);
-  final Profile profile;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    Widget line(String text, TextStyle? style) =>
-        Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
-    final muted = theme.textTheme.bodySmall
-        ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
-    return Card(
-      child: InkWell(
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => ProfileScreen(profile)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(child: ProfilePhoto(profile)),
-            Padding(
-              padding: const EdgeInsets.all(10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  line(profile.name, theme.textTheme.titleSmall),
-                  line(profile.headline, theme.textTheme.bodySmall),
-                  line(profile.place, muted),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

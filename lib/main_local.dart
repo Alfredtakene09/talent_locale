@@ -3,8 +3,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:talents_local/main.dart';
 import 'package:talents_local/services/auth_service.dart';
+import 'package:talents_local/services/favorites.dart';
 import 'package:talents_local/services/photos.dart';
 import 'package:talents_local/services/profile_service.dart';
 
@@ -36,5 +38,6 @@ void main() async {
     auth: AuthService(),
     photos: photos,
     profiles: ProfileService(photos: photos),
+    favorites: Favorites(await SharedPreferences.getInstance()),
   ));
 }

@@ -43,6 +43,14 @@ const provinces = [
   'Wadi Fira',
 ];
 
+/// Même liste dans firestore.rules.
+const reportReasons = [
+  'Faux numéro ou fausse identité',
+  'Arnaque',
+  'Contenu choquant',
+  'Autre raison',
+];
+
 class Profile {
   final String uid;
   final String name;

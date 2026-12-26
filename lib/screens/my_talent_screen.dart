@@ -9,6 +9,7 @@ import 'package:talents_local/screens/edit_profile_screen.dart';
 import 'package:talents_local/screens/profile_screen.dart';
 import 'package:talents_local/services/auth_service.dart';
 import 'package:talents_local/services/profile_service.dart';
+import 'package:talents_local/widgets/app_menu.dart';
 import 'package:talents_local/widgets/common.dart';
 
 /// L'espace du talent : inscription, puis gestion de sa fiche.
@@ -44,7 +45,8 @@ class _Welcome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Mon talent')),
+        appBar: AppBar(
+            leading: const MenuButton(), title: const Text('Mon talent')),
         body: SingleChildScrollView(
           child: EmptyState(
             icon: Icons.star_outline,
@@ -127,6 +129,7 @@ class _MyProfileState extends State<_MyProfile> {
           final profile = snapshot.data;
           return Scaffold(
             appBar: AppBar(
+              leading: const MenuButton(),
               title: const Text('Mon talent'),
               actions: [
                 PopupMenuButton<VoidCallback>(
@@ -215,6 +218,12 @@ class _MyProfileState extends State<_MyProfile> {
                   _push(EditProfileScreen(uid: widget.uid, profile: profile)),
               icon: const Icon(Icons.edit_outlined),
               label: const Text('Modifier ma fiche'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () => shareProfile(context, profile),
+              icon: const Icon(Icons.share_outlined),
+              label: const Text('Partager ma fiche'),
             ),
           ],
         ),

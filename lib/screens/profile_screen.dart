@@ -6,9 +6,11 @@ import 'package:talents_local/main.dart';
 import 'package:talents_local/models/post.dart';
 import 'package:talents_local/models/profile.dart';
 import 'package:talents_local/services/profile_service.dart';
+import 'package:talents_local/share_text.dart';
 import 'package:talents_local/theme.dart';
 import 'package:talents_local/video_link.dart';
 import 'package:talents_local/widgets/common.dart';
+import 'package:talents_local/widgets/profile_grid.dart';
 
 /// Fiche publique d'un talent.
 class ProfileScreen extends StatelessWidget {
@@ -17,12 +19,71 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(profile.name)),
+        appBar: AppBar(
+          title: Text(profile.name),
+          actions: [
+            FavoriteButton(profile),
+            IconButton(
+              tooltip: 'Partager cette fiche',
+              icon: const Icon(Icons.share_outlined),
+              onPressed: () => shareProfile(context, profile),
+            ),
+            IconButton(
+              tooltip: 'Signaler cette fiche',
+              icon: const Icon(Icons.flag_outlined),
+              onPressed: () => _report(context, profile),
+            ),
+          ],
+        ),
         body: ListView(
           padding: const EdgeInsets.only(bottom: 32),
           children: [ProfileDetails(profile)],
         ),
       );
+}
+
+Future<void> shareProfile(BuildContext context, Profile profile) async {
+  try {
+    await context.read<ShareText>()(shareText(profile));
+  } catch (e) {
+    debugPrint('Partage impossible : $e');
+    if (context.mounted) {
+      showMessage(context, 'Partage impossible sur cet appareil.');
+    }
+  }
+}
+
+Future<void> _report(BuildContext context, Profile profile) async {
+  final service = context.read<ProfileService>();
+  final reason = await showDialog<String>(
+    context: context,
+    builder: (context) => SimpleDialog(
+      title: const Text('Pourquoi signaler cette fiche ?'),
+      children: [
+        for (final reason in reportReasons)
+          SimpleDialogOption(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+            onPressed: () => Navigator.pop(context, reason),
+            child: Text(reason),
+          ),
+        SimpleDialogOption(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          onPressed: () => Navigator.pop(context),
+          child: Text('Annuler',
+              style: TextStyle(color: Theme.of(context).colorScheme.primary)),
+        ),
+      ],
+    ),
+  );
+  if (reason == null) return;
+  var message = 'Merci, votre signalement a été envoyé.';
+  try {
+    await service.report(profile.uid, reason);
+  } catch (e) {
+    debugPrint('Signalement non envoyé : $e');
+    message = 'Signalement non envoyé. Vérifiez votre connexion.';
+  }
+  if (context.mounted) showMessage(context, message);
 }
 
 /// Contenu d'une fiche. [actions] et [onDeletePost] servent au propriétaire.

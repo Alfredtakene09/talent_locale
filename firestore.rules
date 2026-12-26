@@ -19,6 +19,11 @@ service cloud.firestore {
               "Wadi Fira"];
     }
 
+    function reportReasons() {
+      return ["Faux numéro ou fausse identité", "Arnaque", "Contenu choquant",
+              "Autre raison"];
+    }
+
     function isUser(uid) {
       return request.auth != null && request.auth.uid == uid;
     }
@@ -49,6 +54,18 @@ service cloud.firestore {
         || value.matches('^https://((www|m|vm|vt)[.])?tiktok[.]com/[^ ]+$')
         || value.matches('^https://(((www|m|web)[.])?facebook[.]com|fb[.]watch)/[^ ]+$')
         || value.matches('^https://(www[.])?instagram[.]com/[^ ]+$'));
+    }
+
+    // Signalements : envoyés même sans compte, lus seulement dans la console.
+    match /reports/{reportId} {
+      allow create: if request.resource.data.keys().hasAll(['profileUid',
+             'reason', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['profileUid', 'reason',
+             'createdAt'])
+        && isText(request.resource.data.profileUid, 1, 128)
+        && exists(/databases/$(database)/documents/profiles/$(request.resource.data.profileUid))
+        && request.resource.data.reason in reportReasons()
+        && request.resource.data.createdAt == request.time;
     }
 
     // Tout est public ici : jamais l'e-mail de connexion sans l'accord du

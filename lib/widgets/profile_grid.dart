@@ -1,0 +1,97 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:talents_local/models/profile.dart';
+import 'package:talents_local/screens/profile_screen.dart';
+import 'package:talents_local/services/favorites.dart';
+import 'package:talents_local/widgets/common.dart';
+
+/// Grille de fiches, à placer dans un CustomScrollView.
+class ProfileGrid extends StatelessWidget {
+  const ProfileGrid(this.profiles, {super.key});
+  final List<Profile> profiles;
+
+  @override
+  Widget build(BuildContext context) => SliverPadding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        sliver: SliverGrid.builder(
+          gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 240,
+            // Le texte grandit avec le réglage du téléphone.
+            mainAxisExtent: 144 + MediaQuery.textScalerOf(context).scale(72),
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+          ),
+          itemCount: profiles.length,
+          itemBuilder: (_, index) => _ProfileCard(profiles[index]),
+        ),
+      );
+}
+
+class _ProfileCard extends StatelessWidget {
+  const _ProfileCard(this.profile);
+  final Profile profile;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    Widget line(String text, TextStyle? style) =>
+        Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
+    final muted = theme.textTheme.bodySmall
+        ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    return Card(
+      child: InkWell(
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => ProfileScreen(profile)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: Stack(fit: StackFit.expand, children: [
+                ProfilePhoto(profile),
+                Align(
+                  alignment: Alignment.topRight,
+                  child: FavoriteButton(profile, onPhoto: true),
+                ),
+              ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  line(profile.name, theme.textTheme.titleSmall),
+                  line(profile.headline, theme.textTheme.bodySmall),
+                  line(profile.place, muted),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class FavoriteButton extends StatelessWidget {
+  const FavoriteButton(this.profile, {super.key, this.onPhoto = false});
+  final Profile profile;
+
+  /// Posé sur une photo : fond sombre pour rester visible.
+  final bool onPhoto;
+
+  @override
+  Widget build(BuildContext context) {
+    final favorite = context.watch<Favorites>().contains(profile.uid);
+    return IconButton(
+      tooltip: favorite ? 'Retirer des favoris' : 'Ajouter aux favoris',
+      style: onPhoto
+          ? IconButton.styleFrom(
+              backgroundColor: Colors.black45, foregroundColor: Colors.white)
+          : null,
+      icon: Icon(favorite ? Icons.favorite : Icons.favorite_border),
+      onPressed: () => context.read<Favorites>().toggle(profile.uid),
+    );
+  }
+}

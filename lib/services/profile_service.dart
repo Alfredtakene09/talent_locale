@@ -36,6 +36,14 @@ class ProfileService {
       .snapshots()
       .map((s) => [for (final d in s.docs) Post.fromMap(d.id, d.data())]);
 
+  /// Signalement anonyme, à lire dans la console Firebase.
+  Future<void> report(String uid, String reason) =>
+      _firestore.collection('reports').add({
+        'profileUid': uid,
+        'reason': reason,
+        'createdAt': FieldValue.serverTimestamp(),
+      }).timeout(_timeout);
+
   /// À garder pour toutes les tentatives d'une même activité : voir [addPost].
   String newId() => _firestore.collection('profiles').doc().id;
 

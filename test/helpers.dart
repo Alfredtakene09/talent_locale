@@ -6,9 +6,11 @@ import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:talents_local/main.dart';
 import 'package:talents_local/models/profile.dart';
 import 'package:talents_local/services/auth_service.dart';
+import 'package:talents_local/services/favorites.dart';
 import 'package:talents_local/services/photos.dart';
 import 'package:talents_local/services/profile_service.dart';
 
@@ -75,14 +77,22 @@ Profile sampleProfile(
 
 /// L'app entière, avec de faux services.
 class TestApp {
+  TestApp() {
+    SharedPreferences.setMockInitialValues({});
+  }
+
   final db = FakeFirebaseFirestore();
   final photos = FakePhotos();
   final opened = <Uri>[];
+  final shared = <String>[];
   bool canOpen = true;
   late final profiles = ProfileService(photos: photos, firestore: db);
 
   Future<void> pump(WidgetTester tester, {MockFirebaseAuth? auth}) async {
+    final prefs = await SharedPreferences.getInstance();
     await tester.pumpWidget(MyApp(
+      favorites: Favorites(prefs),
+      shareText: (text) async => shared.add(text),
       auth: AuthService(auth: auth ?? MockFirebaseAuth()),
       photos: photos,
       profiles: profiles,

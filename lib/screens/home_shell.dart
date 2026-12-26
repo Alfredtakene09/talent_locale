@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:talents_local/screens/directory_screen.dart';
 import 'package:talents_local/screens/my_talent_screen.dart';
+import 'package:talents_local/widgets/app_menu.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -10,26 +11,36 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
+  final _scaffold = GlobalKey<ScaffoldState>();
   int _index = 0;
+
+  void _openTab(int index) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _index = index);
+  }
 
   @override
   Widget build(BuildContext context) => PopScope(
-        // Retour Android : d'abord l'accueil, puis la sortie.
+        // Retour Android : ferme le menu, puis l'accueil, puis la sortie.
         canPop: _index == 0,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) setState(() => _index = 0);
+          if (didPop) return;
+          if (_scaffold.currentState!.isDrawerOpen) {
+            _scaffold.currentState!.closeDrawer();
+          } else {
+            _openTab(0);
+          }
         },
         child: Scaffold(
+          key: _scaffold,
+          drawer: AppMenu(tab: _index, onOpenTab: _openTab),
           body: IndexedStack(
             index: _index,
             children: const [DirectoryScreen(), MyTalentScreen()],
           ),
           bottomNavigationBar: NavigationBar(
             selectedIndex: _index,
-            onDestinationSelected: (index) {
-              FocusManager.instance.primaryFocus?.unfocus();
-              setState(() => _index = index);
-            },
+            onDestinationSelected: _openTab,
             destinations: const [
               NavigationDestination(
                 icon: Icon(Icons.home_outlined),

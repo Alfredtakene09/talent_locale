@@ -197,6 +197,25 @@ test('photos : lecture publique, écriture par le propriétaire', async () => {
   await assertSucceeds(deleteObject(ref(filesOf('awa'), path)));
 });
 
+test('signalement : anonyme, contrôlé et illisible', async () => {
+  const report = (overrides = {}) => ({
+    profileUid: 'awa',
+    reason: 'Arnaque',
+    createdAt: serverTimestamp(),
+    ...overrides,
+  });
+  const send = (data) => setDoc(doc(visitor(), 'reports/r1'), data);
+  await assertFails(send(report()));
+  await save(profile());
+  for (const bad of [{ reason: 'Texte libre' }, { createdAt: new Date(0) }, { note: 'x' }]) {
+    await assertFails(send(report(bad)));
+  }
+  await assertSucceeds(send(report()));
+  await assertFails(send(report()));
+  await assertFails(getDoc(doc(as('awa'), 'reports/r1')));
+  await assertFails(getDocs(collection(visitor(), 'reports')));
+});
+
 test('tout le reste est fermé', async () => {
   await assertFails(setDoc(doc(as('awa'), 'talents/t1'), { title: 'x' }));
   await assertFails(getDoc(doc(visitor(), 'users/awa')));
