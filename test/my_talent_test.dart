@@ -203,6 +203,7 @@ void main() {
     await tapVisible(tester, find.text('Modifier ma fiche'));
     await tapVisible(tester, find.text('Changer la photo'));
     await tester.enterText(field('Nom affiché'), 'Awa Nouvelle');
+    await tester.pumpAndSettle();
     app.photos.failOn = (_) => true;
     await tapVisible(tester, find.text('Enregistrer'));
     expect(find.textContaining('la photo n\'a pas pu être envoyée'),
