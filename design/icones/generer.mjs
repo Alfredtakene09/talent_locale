@@ -22,3 +22,10 @@ export const options = {
 const bg = '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset=".15" stop-color="#6366F1"/><stop offset=".85" stop-color="#8B5CF6"/></linearGradient></defs><rect width="108" height="108" fill="url(#g)"/>';
 const icon = (k, size, radius) => `<svg width="${size}" height="${size}" viewBox="18 18 72 72" style="border-radius:${radius}">${bg}${options[k][1]}${badge}</svg>`;
 writeFileSync(`${out}/planche.html`, `<meta charset="utf-8"><body style="margin:0;background:#fff;font:500 26px Segoe UI,sans-serif;color:#111827"><div style="display:grid;grid-template-columns:repeat(4,300px);gap:20px;padding:30px;text-align:center">${Object.keys(options).map((k) => `<div>${icon(k, 260, '26%')}<div style="margin:16px 0 20px">${k}. ${options[k][0]}</div><div style="display:flex;gap:24px;justify-content:center;align-items:center">${icon(k, 96, '50%')}${icon(k, 56, '26%')}</div></div>`).join('')}</div>`);
+
+// Icône retenue : fichiers lus par « navigateur --screenshot » (voir README).
+const chosen = 1;
+const page = (view, inner, radius = '0') =>
+  `<body style="margin:0;background:transparent"><svg style="display:block;width:100vw;height:100vh;border-radius:${radius}" viewBox="${view}">${inner}</svg>`;
+writeFileSync(`${out}/premier-plan.html`, page('0 0 108 108', options[chosen][1] + badge));
+writeFileSync(`${out}/complete.html`, page('18 18 72 72', bg + options[chosen][1] + badge, '20%'));

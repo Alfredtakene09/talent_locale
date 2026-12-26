@@ -1,77 +1,118 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isUser(uid) {
-      return request.auth != null && request.auth.uid == uid;
+    // Mêmes listes que lib/models/profile.dart, vérifiées par
+    // test/models_test.dart.
+    function categories() {
+      return ["Couture et mode", "Coiffure et beauté", "Cuisine et pâtisserie",
+              "Musique", "Danse et théâtre", "Photo et vidéo", "Arts et design",
+              "Artisanat", "Bâtiment et réparation", "Informatique",
+              "Cours et formation", "Sport", "Autre"];
     }
 
-    function hasExactly(fields) {
-      return request.resource.data.keys().hasOnly(fields)
-        && request.resource.data.keys().hasAll(fields);
+    function provinces() {
+      return ["Barh el Gazel", "Batha", "Borkou", "Chari-Baguirmi",
+              "Ennedi-Est", "Ennedi-Ouest", "Guéra", "Hadjer-Lamis", "Kanem",
+              "Lac", "Logone Occidental", "Logone Oriental", "Mandoul",
+              "Mayo-Kebbi Est", "Mayo-Kebbi Ouest", "Moyen-Chari",
+              "N'Djamena", "Ouaddaï", "Salamat", "Sila", "Tandjilé", "Tibesti",
+              "Wadi Fira"];
+    }
+
+    function isUser(uid) {
+      return request.auth != null && request.auth.uid == uid;
     }
 
     function isText(value, min, max) {
       return value is string && value.size() >= min && value.size() <= max;
     }
 
-    // Fiche publique : ne jamais y ajouter l'e-mail.
-    match /users/{uid} {
-      allow get: if true;
-      allow create, update: if isUser(uid)
-        && hasExactly(['uid', 'username'])
-        && request.resource.data.uid == uid
-        && isText(request.resource.data.username, 2, 50);
+    function isPhone(value) {
+      return value is string && value.matches('^[+][0-9]{8,15}$');
     }
 
-    match /talents/{talentId} {
-      allow read: if true;
-      allow create: if isUser(request.resource.data.userId)
-        && hasExactly(['userId', 'title', 'description', 'categories',
-                       'location', 'createdAt', 'isAvailable'])
-        && isText(request.resource.data.title, 3, 80)
-        && isText(request.resource.data.description, 10, 2000)
-        && isText(request.resource.data.location, 2, 80)
-        && request.resource.data.categories is list
-        && request.resource.data.categories.size() == 1
-        // Même liste que talentCategories dans lib/models/talent.dart
-        && request.resource.data.categories[0] in ['Musique', 'Artisanat',
-             'Cuisine', 'Danse', 'Photographie', 'Design', 'Autre']
+    function isEmail(value) {
+      return isText(value, 5, 100)
+        && value.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$');
+    }
+
+    // Une photo vient toujours du dossier Storage de son auteur.
+    function isPhoto(value, uid) {
+      return value is string
+        && value.matches('^profiles/' + uid + '/[A-Za-z0-9_-]+[.]jpg$');
+    }
+
+    // Mêmes adresses que lib/video_link.dart.
+    function isVideo(value) {
+      return isText(value, 10, 500) && (
+        value.matches('^https://(((www|m)[.])?youtube[.]com|youtu[.]be)/[^ ]+$')
+        || value.matches('^https://((www|m|vm|vt)[.])?tiktok[.]com/[^ ]+$')
+        || value.matches('^https://(((www|m|web)[.])?facebook[.]com|fb[.]watch)/[^ ]+$')
+        || value.matches('^https://(www[.])?instagram[.]com/[^ ]+$'));
+    }
+
+    // Tout est public ici : jamais l'e-mail de connexion sans l'accord du
+    // talent.
+    match /profiles/{uid} {
+      function isProfile(data) {
+        return data.keys().hasAll(['name', 'headline', 'category', 'province',
+              'city', 'bio', 'visible', 'createdAt', 'updatedAt'])
+          && data.keys().hasOnly(['name', 'headline', 'category', 'province',
+              'city', 'bio', 'visible', 'createdAt', 'updatedAt',
+              'photoPath', 'whatsapp', 'phone', 'email'])
+          && isText(data.name, 2, 50)
+          && isText(data.headline, 2, 60)
+          && data.category in categories()
+          && data.province in provinces()
+          && isText(data.city, 2, 80)
+          && isText(data.bio, 10, 1000)
+          && data.visible is bool
+          && (!('photoPath' in data) || isPhoto(data.photoPath, uid))
+          && data.keys().hasAny(['whatsapp', 'phone', 'email'])
+          && (!('whatsapp' in data) || isPhone(data.whatsapp))
+          && (!('phone' in data) || isPhone(data.phone))
+          && (!('email' in data) || isEmail(data.email));
+      }
+
+      allow get: if isUser(uid) || resource.data.visible == true;
+      allow list: if resource.data.visible == true;
+      allow create: if isUser(uid)
+        && isProfile(request.resource.data)
         && request.resource.data.createdAt == request.time
-        && request.resource.data.isAvailable is bool;
-      allow delete: if isUser(resource.data.userId);
-    }
-
-    // roomId : les deux uid triés, joints par « _ » (chatRoomId dans l'app).
-    match /chat_rooms/{roomId} {
-      function members() {
-        return roomId.split('_');
-      }
-
-      function inRoom() {
-        return request.auth != null
-          && members().size() == 2
-          && members()[0] < members()[1]
-          && request.auth.uid in members();
-      }
-
-      // resource.data, et non roomId, pour autoriser la requête de liste.
-      allow read: if request.auth != null
-        && request.auth.uid in resource.data.participants;
-      allow create, update: if inRoom()
-        && hasExactly(['participants', 'lastMessage', 'updatedAt'])
-        && request.resource.data.participants == members()
-        && isText(request.resource.data.lastMessage, 1, 2000)
         && request.resource.data.updatedAt == request.time;
+      allow update: if isUser(uid)
+        && isProfile(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt in
+             [request.time, resource.data.updatedAt];
+      allow delete: if isUser(uid);
 
-      match /messages/{messageId} {
-        allow read: if inRoom();
-        allow create: if inRoom()
-          && hasExactly(['senderId', 'receiverId', 'text', 'timestamp'])
-          && request.resource.data.senderId == request.auth.uid
-          && request.resource.data.receiverId in members()
-          && request.resource.data.receiverId != request.auth.uid
-          && isText(request.resource.data.text, 1, 2000)
-          && request.resource.data.timestamp == request.time;
+      match /posts/{postId} {
+        // Les règles n'ont pas de boucle : au plus 5 photos, une par une.
+        function arePhotos(list) {
+          return list is list && list.size() <= 5
+            && (list.size() < 1 || isPhoto(list[0], uid))
+            && (list.size() < 2 || isPhoto(list[1], uid))
+            && (list.size() < 3 || isPhoto(list[2], uid))
+            && (list.size() < 4 || isPhoto(list[3], uid))
+            && (list.size() < 5 || isPhoto(list[4], uid));
+        }
+
+        allow read: if isUser(uid)
+          || get(/databases/$(database)/documents/profiles/$(uid)).data.visible
+             == true;
+        allow create: if isUser(uid)
+          && exists(/databases/$(database)/documents/profiles/$(uid))
+          && request.resource.data.keys().hasAll(['text', 'photoPaths',
+               'createdAt'])
+          && request.resource.data.keys().hasOnly(['text', 'photoPaths',
+               'createdAt', 'videoUrl'])
+          && isText(request.resource.data.text, 3, 1000)
+          && arePhotos(request.resource.data.photoPaths)
+          && (!('videoUrl' in request.resource.data)
+              || isVideo(request.resource.data.videoUrl))
+          && request.resource.data.createdAt == request.time;
+        allow delete: if isUser(uid);
       }
     }
   }

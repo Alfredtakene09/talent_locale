@@ -6,196 +6,198 @@ import {
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
-  Timestamp,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
-  orderBy,
   query,
   serverTimestamp,
   setDoc,
   setLogLevel,
   updateDoc,
   where,
-  writeBatch,
 } from 'firebase/firestore';
+import { deleteObject, getBytes, listAll, ref, uploadBytes } from 'firebase/storage';
 
 setLogLevel('error');
 
 let env;
 const as = (uid) => env.authenticatedContext(uid).firestore();
 const visitor = () => env.unauthenticatedContext().firestore();
+const filesOf = (uid) => env.authenticatedContext(uid).storage();
 
-const talent = (overrides = {}) => ({
-  userId: 'awa',
-  title: 'Cours de guitare',
-  description: 'Tous niveaux, à domicile.',
-  categories: ['Musique'],
-  location: 'Cotonou',
+const profile = (overrides = {}) => ({
+  name: 'Awa',
+  headline: 'Couturière',
+  category: 'Couture et mode',
+  province: "N'Djamena",
+  city: "N'Djamena",
+  bio: 'Tenues sur mesure et retouches.',
+  whatsapp: '+23566000000',
+  visible: true,
   createdAt: serverTimestamp(),
-  isAvailable: true,
-  ...overrides,
-});
-
-const message = (overrides = {}) => ({
-  senderId: 'awa',
-  receiverId: 'ben',
-  text: 'Bonjour',
-  timestamp: serverTimestamp(),
-  ...overrides,
-});
-
-const room = (overrides = {}) => ({
-  participants: ['awa', 'ben'],
-  lastMessage: 'Bonjour',
   updatedAt: serverTimestamp(),
   ...overrides,
 });
 
-function send(db, roomId, roomData, messageData) {
-  const batch = writeBatch(db);
-  const ref = doc(db, 'chat_rooms', roomId);
-  batch.set(ref, roomData);
-  batch.set(doc(collection(ref, 'messages')), messageData);
-  return batch.commit();
-}
+const post = (overrides = {}) => ({
+  text: 'Nouvelle collection',
+  photoPaths: [],
+  createdAt: serverTimestamp(),
+  ...overrides,
+});
+
+const without = (data, ...keys) =>
+  Object.fromEntries(Object.entries(data).filter(([key]) => !keys.includes(key)));
+
+const awa = (db) => doc(db, 'profiles/awa');
+const save = (data, uid = 'awa') => setDoc(awa(as(uid)), data);
+const publish = (data, uid = 'awa') => setDoc(doc(as(uid), 'profiles/awa/posts/p1'), data);
 
 before(async () => {
   env = await initializeTestEnvironment({
     projectId: 'demo-talents',
     firestore: { rules: readFileSync('../firestore.rules', 'utf8') },
+    storage: { rules: readFileSync('../storage.rules', 'utf8') },
   });
 });
-
-after(() => env.cleanup());
-
 beforeEach(async () => {
   await env.clearFirestore();
-  await env.withSecurityRulesDisabled(async (context) => {
-    const db = context.firestore();
-    await setDoc(doc(db, 'users/awa'), { uid: 'awa', username: 'Awa' });
-    await setDoc(doc(db, 'talents/t1'), talent());
-    await setDoc(doc(db, 'chat_rooms/awa_ben'), room());
-    await setDoc(doc(db, 'chat_rooms/awa_ben/messages/m1'), message());
-  });
+  await env.clearStorage();
 });
+after(() => env.cleanup());
 
-test('users : fiche publique, liste interdite', async () => {
-  await assertSucceeds(getDoc(doc(visitor(), 'users/awa')));
-  await assertFails(getDocs(collection(visitor(), 'users')));
-  await assertFails(getDocs(collection(as('ben'), 'users')));
-});
-
-test('users : chacun écrit seulement sa fiche, sans e-mail', async () => {
-  const ben = { uid: 'ben', username: 'Ben' };
-  await assertSucceeds(setDoc(doc(as('ben'), 'users/ben'), ben));
-  await assertFails(setDoc(doc(as('awa'), 'users/ben'), ben));
-  await assertFails(setDoc(doc(visitor(), 'users/ben'), ben));
-  await assertFails(
-    setDoc(doc(as('ben'), 'users/ben'), { ...ben, email: 'b@example.com' }),
-  );
-  await assertFails(
-    setDoc(doc(as('ben'), 'users/ben'), { ...ben, username: 'B' }),
-  );
-  await assertFails(setDoc(doc(as('ben'), 'users/ben'), { ...ben, uid: 'awa' }));
-});
-
-test('talents : lecture publique', async () => {
+test('fiche complète ou minimale acceptée', async () => {
   await assertSucceeds(
-    getDocs(query(collection(visitor(), 'talents'), orderBy('createdAt', 'desc'))),
+    save(profile({ photoPath: 'profiles/awa/a1.jpg', phone: '+23566000000', email: 'awa@example.com' })),
   );
+  await assertSucceeds(updateDoc(awa(as('awa')), { photoPath: deleteField(), updatedAt: serverTimestamp() }));
 });
 
-test('talents : publication contrôlée', async () => {
-  const publish = (db, data) => setDoc(doc(db, 'talents/new'), data);
-  await assertFails(publish(visitor(), talent()));
-  await assertFails(publish(as('awa'), talent({ userId: 'ben' })));
-  await assertFails(publish(as('awa'), talent({ title: 'ab' })));
-  await assertFails(publish(as('awa'), talent({ title: 'a'.repeat(81) })));
-  await assertFails(publish(as('awa'), talent({ description: 'court' })));
-  await assertFails(publish(as('awa'), talent({ location: 'x' })));
-  await assertFails(publish(as('awa'), talent({ categories: [] })));
-  await assertFails(publish(as('awa'), talent({ categories: ['Danse', 'Design'] })));
-  await assertFails(publish(as('awa'), talent({ categories: ['Tous'] })));
-  await assertFails(publish(as('awa'), talent({ categories: [3] })));
-  await assertFails(publish(as('awa'), talent({ rating: 5 })));
-  await assertFails(publish(as('awa'), talent({ isAvailable: 'oui' })));
-  await assertFails(
-    publish(as('awa'), talent({ createdAt: Timestamp.fromDate(new Date(2030, 1, 1)) })),
-  );
-  await assertSucceeds(publish(as('awa'), talent()));
-});
-
-test('talents : seul l\'auteur supprime, personne ne modifie', async () => {
-  await assertFails(deleteDoc(doc(as('ben'), 'talents/t1')));
-  await assertFails(deleteDoc(doc(visitor(), 'talents/t1')));
-  await assertFails(updateDoc(doc(as('awa'), 'talents/t1'), { title: 'Autre titre' }));
-  await assertSucceeds(deleteDoc(doc(as('awa'), 'talents/t1')));
-});
-
-test('chat : seuls les participants lisent', async () => {
-  for (const uid of ['awa', 'ben']) {
-    await assertSucceeds(getDoc(doc(as(uid), 'chat_rooms/awa_ben')));
-    await assertSucceeds(getDocs(collection(as(uid), 'chat_rooms/awa_ben/messages')));
-    await assertSucceeds(
-      getDocs(
-        query(collection(as(uid), 'chat_rooms'), where('participants', 'array-contains', uid)),
-      ),
-    );
-  }
-  for (const db of [as('chloe'), visitor()]) {
-    await assertFails(getDoc(doc(db, 'chat_rooms/awa_ben')));
-    await assertFails(getDocs(collection(db, 'chat_rooms/awa_ben/messages')));
-    await assertFails(getDocs(collection(db, 'chat_rooms')));
+test('fiche invalide refusée', async () => {
+  for (const bad of [
+    { name: 'A' },
+    { headline: '' },
+    { category: 'Inconnue' },
+    { province: 'Paris' },
+    { city: 'x'.repeat(81) },
+    { bio: 'court' },
+    { visible: 'oui' },
+    { whatsapp: '66000000' },
+    { email: 'awa' },
+    { photoPath: 'https://evil.td/a.jpg' },
+    { photoPath: 'profiles/ben/a1.jpg' },
+    { createdAt: new Date(0) },
+    { admin: true },
+  ]) {
+    await assertFails(save(profile(bad)));
   }
 });
 
-test('chat : ouvrir une conversation qui n\'existe pas encore', async () => {
-  await assertSucceeds(getDocs(collection(as('chloe'), 'chat_rooms/awa_chloe/messages')));
+test('au moins un contact obligatoire', async () => {
+  await assertFails(save(without(profile(), 'whatsapp')));
+  await assertSucceeds(save(profile()));
+  await assertFails(updateDoc(awa(as('awa')), { whatsapp: deleteField() }));
 });
 
-test('chat : envoyer', async () => {
-  await assertSucceeds(send(as('awa'), 'awa_ben', room(), message()));
-  await assertSucceeds(
-    send(as('ben'), 'awa_ben', room(), message({ senderId: 'ben', receiverId: 'awa' })),
-  );
-  await assertSucceeds(
-    send(
-      as('chloe'),
-      'awa_chloe',
-      room({ participants: ['awa', 'chloe'] }),
-      message({ senderId: 'chloe', receiverId: 'awa' }),
-    ),
-  );
+test("personne n'écrit la fiche d'un autre", async () => {
+  await assertFails(save(profile(), 'ben'));
+  await save(profile());
+  await assertFails(updateDoc(awa(as('ben')), { name: 'Pirate' }));
+  await assertFails(deleteDoc(awa(as('ben'))));
+  await assertFails(setDoc(awa(visitor()), profile()));
 });
 
-test('chat : envois refusés', async () => {
-  await assertFails(send(as('chloe'), 'awa_ben', room(), message({ senderId: 'chloe' })));
-  await assertFails(send(as('awa'), 'awa_ben', room({ participants: ['awa', 'chloe'] }), message()));
-  await assertFails(send(as('awa'), 'awa_ben', room({ extra: 1 }), message()));
-  const send1 = (overrides) => send(as('awa'), 'awa_ben', room(), message(overrides));
-  await assertFails(send1({ senderId: 'ben', receiverId: 'awa' }));
-  await assertFails(send1({ receiverId: 'chloe' }));
-  await assertFails(send1({ receiverId: 'awa' }));
-  await assertFails(send1({ text: '' }));
-  await assertFails(send1({ text: 'a'.repeat(2001) }));
-  await assertFails(send1({ timestamp: Timestamp.fromDate(new Date(2030, 1, 1)) }));
-  await assertFails(
-    send(as('awa'), 'awa', room({ participants: ['awa'] }), message({ receiverId: 'awa' })),
-  );
+test('fiche visible lue sans compte, fiche masquée non', async () => {
+  const visible = (db) => getDocs(query(collection(db, 'profiles'), where('visible', '==', true)));
+  await save(profile());
+  await publish(post());
+  await assertSucceeds(getDoc(awa(visitor())));
+  await assertSucceeds(visible(visitor()));
+  await assertSucceeds(getDocs(collection(visitor(), 'profiles/awa/posts')));
+  await assertFails(getDocs(collection(visitor(), 'profiles')));
+
+  await assertSucceeds(updateDoc(awa(as('awa')), { visible: false }));
+  await assertFails(getDoc(awa(visitor())));
+  await assertFails(getDoc(awa(as('ben'))));
+  await assertFails(getDocs(collection(visitor(), 'profiles/awa/posts')));
+  await assertSucceeds(getDoc(awa(as('awa'))));
+  await assertSucceeds(getDocs(collection(as('awa'), 'profiles/awa/posts')));
 });
 
-test('chat : identifiant inversé refusé', async () => {
-  await assertFails(
-    send(as('awa'), 'ben_awa', room({ participants: ['ben', 'awa'] }), message()),
-  );
+test('le propriétaire peut constater que sa fiche n\'existe pas', async () => {
+  await assertSucceeds(getDoc(awa(as('awa'))));
 });
 
-test('chat : un message ne change plus', async () => {
-  const ref = doc(as('awa'), 'chat_rooms/awa_ben/messages/m1');
-  await assertFails(updateDoc(ref, { text: 'Autre' }));
-  await assertFails(deleteDoc(ref));
-  await assertFails(deleteDoc(doc(as('awa'), 'chat_rooms/awa_ben')));
+test('date de création non modifiable', async () => {
+  await save(profile());
+  await assertFails(updateDoc(awa(as('awa')), { createdAt: serverTimestamp() }));
+  await assertFails(updateDoc(awa(as('awa')), { updatedAt: new Date(4e12) }));
+});
+
+test('activité : auteur, contenu et photos contrôlés', async () => {
+  await assertFails(publish(post()));
+  await save(profile());
+  const photos = (n, uid = 'awa') => Array.from({ length: n }, (_, i) => `profiles/${uid}/a${i}.jpg`);
+  await assertFails(publish(post(), 'ben'));
+  for (const bad of [
+    { text: 'x' },
+    { photoPaths: photos(6) },
+    { photoPaths: photos(1, 'ben') },
+    { photoPaths: [...photos(4), 'https://evil.td/a.jpg'] },
+    { createdAt: new Date(0) },
+    { likes: 100 },
+  ]) {
+    await assertFails(publish(post(bad)));
+  }
+  await assertSucceeds(publish(post({ photoPaths: photos(5), videoUrl: 'https://youtu.be/abc' })));
+  await assertFails(updateDoc(doc(as('awa'), 'profiles/awa/posts/p1'), { text: 'Modifié' }));
+  await assertFails(deleteDoc(doc(as('ben'), 'profiles/awa/posts/p1')));
+  await assertSucceeds(deleteDoc(doc(as('awa'), 'profiles/awa/posts/p1')));
+});
+
+test('liens vidéo : sites connus seulement', async () => {
+  await save(profile());
+  for (const videoUrl of [
+    'http://youtube.com/watch?v=abc',
+    'https://youtube.com.evil.td/abc',
+    'https://youtube.com@evil.td/abc',
+    'https://evil.td/youtube.com/abc',
+    'javascript:alert(1)',
+  ]) {
+    await assertFails(publish(post({ videoUrl })));
+  }
+  for (const [i, videoUrl] of [
+    'https://m.youtube.com/shorts/abc',
+    'https://vm.tiktok.com/abc/',
+    'https://fb.watch/abc/',
+    'https://www.instagram.com/reel/abc/',
+  ].entries()) {
+    await assertSucceeds(setDoc(doc(as('awa'), `profiles/awa/posts/v${i}`), post({ videoUrl })));
+  }
+});
+
+test('photos : lecture publique, écriture par le propriétaire', async () => {
+  const jpeg = { contentType: 'image/jpeg' };
+  const bytes = new Uint8Array([1, 2, 3]);
+  const path = 'profiles/awa/a1.jpg';
+  await assertFails(uploadBytes(ref(filesOf('ben'), path), bytes, jpeg));
+  await assertFails(uploadBytes(ref(filesOf('awa'), path), bytes, { contentType: 'text/html' }));
+  await assertFails(uploadBytes(ref(filesOf('awa'), path), new Uint8Array(5 * 1024 * 1024 + 1), jpeg));
+  await assertSucceeds(uploadBytes(ref(filesOf('awa'), path), bytes, jpeg));
+  await assertSucceeds(uploadBytes(ref(filesOf('awa'), path), bytes, jpeg));
+  await assertFails(uploadBytes(ref(filesOf('ben'), path), bytes, jpeg));
+  const publicFiles = env.unauthenticatedContext().storage();
+  await assertSucceeds(getBytes(ref(publicFiles, path)));
+  await assertFails(listAll(ref(publicFiles, 'profiles/awa')));
+  await assertFails(deleteObject(ref(filesOf('ben'), path)));
+  await assertSucceeds(listAll(ref(filesOf('awa'), 'profiles/awa')));
+  await assertSucceeds(deleteObject(ref(filesOf('awa'), path)));
+});
+
+test('tout le reste est fermé', async () => {
+  await assertFails(setDoc(doc(as('awa'), 'talents/t1'), { title: 'x' }));
+  await assertFails(getDoc(doc(visitor(), 'users/awa')));
 });

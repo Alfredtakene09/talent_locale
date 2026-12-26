@@ -1,8 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:talents_local/main.dart';
+import 'package:talents_local/services/auth_service.dart';
+import 'package:talents_local/services/photos.dart';
+import 'package:talents_local/services/profile_service.dart';
 
 /// Essai sans projet Firebase : tout passe par les émulateurs du PC, que
 /// `essai-local.ps1` relie au téléphone par USB.
@@ -15,13 +19,22 @@ void main() async {
       appId: '1:1:android:1',
       messagingSenderId: '1',
       projectId: 'demo-talents',
+      storageBucket: 'demo-talents.appspot.com',
     ),
   );
   // Sans automaticHostMapping: false, 127.0.0.1 deviendrait 10.0.2.2, qui
   // n'existe que sur un appareil virtuel.
+  const host = '127.0.0.1';
   await FirebaseAuth.instance
-      .useAuthEmulator('127.0.0.1', 9099, automaticHostMapping: false);
+      .useAuthEmulator(host, 9099, automaticHostMapping: false);
   FirebaseFirestore.instance
-      .useFirestoreEmulator('127.0.0.1', 8080, automaticHostMapping: false);
-  runApp(const MyApp());
+      .useFirestoreEmulator(host, 8080, automaticHostMapping: false);
+  await FirebaseStorage.instance
+      .useStorageEmulator(host, 9199, automaticHostMapping: false);
+  final photos = Photos(host: 'http://$host:9199');
+  runApp(MyApp(
+    auth: AuthService(),
+    photos: photos,
+    profiles: ProfileService(photos: photos),
+  ));
 }

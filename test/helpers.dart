@@ -1,46 +1,99 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
+import 'package:talents_local/main.dart';
+import 'package:talents_local/models/profile.dart';
 import 'package:talents_local/services/auth_service.dart';
-import 'package:talents_local/services/chat_service.dart';
-import 'package:talents_local/services/talent_service.dart';
+import 'package:talents_local/services/photos.dart';
+import 'package:talents_local/services/profile_service.dart';
 
-MockFirebaseAuth signedInAs(String uid) =>
-    MockFirebaseAuth(signedIn: true, mockUser: MockUser(uid: uid));
+final onePixel = base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
 
-Future<void> pumpScreen(
-  WidgetTester tester,
-  Widget screen, {
-  required MockFirebaseAuth auth,
-  required FakeFirebaseFirestore db,
-  AuthService? authService,
-  TalentService? talentService,
-  ChatService? chatService,
-}) async {
-  await tester.pumpWidget(
-    MultiProvider(
-      providers: [
-        Provider<AuthService>(
-          create: (_) => authService ?? AuthService(auth: auth, firestore: db),
-        ),
-        Provider<TalentService>(
-          create: (_) =>
-              talentService ?? TalentService(auth: auth, firestore: db),
-        ),
-        Provider<ChatService>(
-          create: (_) => chatService ?? ChatService(auth: auth, firestore: db),
-        ),
-      ],
-      child: MaterialApp(home: screen),
-    ),
-  );
-  await tester.pumpAndSettle();
+/// Photos gardées en mémoire. [failOn] : chemin dont l'envoi échoue.
+class FakePhotos implements Photos {
+  final stored = <String>{};
+  List<Uint8List> picked = [onePixel];
+  bool Function(String path) failOn = (_) => false;
+
+  @override
+  Future<List<Uint8List>> pick(int limit) async => picked.take(limit).toList();
+
+  @override
+  Future<void> upload(String path, Uint8List bytes) async {
+    if (failOn(path)) {
+      throw FirebaseException(plugin: 'firebase_storage', code: 'timeout');
+    }
+    stored.add(path);
+  }
+
+  @override
+  Future<void> delete(String path) async => stored.remove(path);
+
+  @override
+  Future<void> deleteAll(String uid) async =>
+      stored.removeWhere((path) => path.startsWith('profiles/$uid/'));
+
+  @override
+  ImageProvider image(String path, {int? width}) => MemoryImage(onePixel);
 }
 
-void useSmallScreen(WidgetTester tester) {
-  tester.view.physicalSize = const Size(320, 300);
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
+Profile sampleProfile(
+  String uid, {
+  String name = 'Awa',
+  String headline = 'Couturière',
+  String category = 'Couture et mode',
+  String province = "N'Djamena",
+  String city = "N'Djamena",
+  String? photoPath,
+  String? whatsapp = '+23566000000',
+  String? phone,
+  String? email,
+  bool visible = true,
+  DateTime? updatedAt,
+}) =>
+    Profile(
+      uid: uid,
+      name: name,
+      headline: headline,
+      category: category,
+      province: province,
+      city: city,
+      bio: 'Travail soigné, sur commande.',
+      photoPath: photoPath,
+      whatsapp: whatsapp,
+      phone: phone,
+      email: email,
+      visible: visible,
+      updatedAt: updatedAt ?? DateTime(2026),
+    );
+
+/// L'app entière, avec de faux services.
+class TestApp {
+  final db = FakeFirebaseFirestore();
+  final photos = FakePhotos();
+  final opened = <Uri>[];
+  bool canOpen = true;
+  late final profiles = ProfileService(photos: photos, firestore: db);
+
+  Future<void> pump(WidgetTester tester, {MockFirebaseAuth? auth}) async {
+    await tester.pumpWidget(MyApp(
+      auth: AuthService(auth: auth ?? MockFirebaseAuth()),
+      photos: photos,
+      profiles: profiles,
+      openLink: (uri) async {
+        opened.add(uri);
+        return canOpen;
+      },
+    ));
+    await tester.pumpAndSettle();
+  }
 }
+
+MockFirebaseAuth signedInAs(String uid) => MockFirebaseAuth(
+    signedIn: true, mockUser: MockUser(uid: uid, email: 'awa@example.com'));
