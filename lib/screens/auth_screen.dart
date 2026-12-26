@@ -126,7 +126,9 @@ class _AuthScreenState extends State<AuthScreen> {
                 decoration: const InputDecoration(labelText: 'Mot de passe'),
                 obscureText: true,
                 autofillHints: [
-                  _isSignUp ? AutofillHints.newPassword : AutofillHints.password,
+                  _isSignUp
+                      ? AutofillHints.newPassword
+                      : AutofillHints.password,
                 ],
                 validator: (value) =>
                     (value ?? '').isEmpty ? 'Mot de passe requis' : null,
@@ -138,11 +140,10 @@ class _AuthScreenState extends State<AuthScreen> {
                 child: Text(_isSignUp ? 'Créer mon compte' : 'Se connecter'),
               ),
               TextButton(
-                onPressed: _busy
-                    ? null
-                    : () => setState(() => _isSignUp = !_isSignUp),
-                child:
-                    Text(_isSignUp ? 'J\'ai déjà un compte' : 'Créer un compte'),
+                onPressed:
+                    _busy ? null : () => setState(() => _isSignUp = !_isSignUp),
+                child: Text(
+                    _isSignUp ? 'J\'ai déjà un compte' : 'Créer un compte'),
               ),
               if (!_isSignUp)
                 TextButton(

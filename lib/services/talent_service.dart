@@ -10,7 +10,7 @@ class TalentService {
       : _auth = auth ?? FirebaseAuth.instance,
         _firestore = firestore ?? FirebaseFirestore.instance;
 
-  // Récupérer tous les talents
+  // shortcut: charge toutes les annonces, paginer au-delà de quelques centaines
   Stream<List<Talent>> getAllTalents() {
     return _firestore
         .collection('talents')

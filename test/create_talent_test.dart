@@ -90,8 +90,7 @@ void main() {
     expect(find.text('Publication impossible. Vérifiez votre connexion.'),
         findsOneWidget);
     expect(find.text('Cours de guitare'), findsOneWidget);
-    final button =
-        tester.widget<ElevatedButton>(find.byType(ElevatedButton));
+    final button = tester.widget<ElevatedButton>(find.byType(ElevatedButton));
     expect(button.onPressed, isNotNull);
   });
 

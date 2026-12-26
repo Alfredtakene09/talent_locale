@@ -82,8 +82,8 @@ void main() {
     String msg(String code) =>
         authErrorMessage(FirebaseAuthException(code: code));
     expect(msg('invalid-credential'), 'E-mail ou mot de passe incorrect.');
-    expect(msg('email-already-in-use'),
-        'Un compte existe déjà avec cet e-mail.');
+    expect(
+        msg('email-already-in-use'), 'Un compte existe déjà avec cet e-mail.');
     expect(msg('weak-password'),
         'Mot de passe trop court (6 caractères minimum).');
     expect(msg('invalid-email'), 'Adresse e-mail invalide.');

@@ -30,7 +30,8 @@ void main() {
       Conversation.fromMap({
         'participants': ['a', 'b'],
         'updatedAt': null,
-      }, 'a').updatedAt,
+      }, 'a')
+          .updatedAt,
     ];
     for (final d in dates) {
       expect(d.isBefore(before), isFalse);
