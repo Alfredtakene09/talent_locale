@@ -50,3 +50,7 @@ app.*.map.json
 
 # Plan execution scratch
 .superpowers/
+
+# Tests des règles Firestore
+node_modules/
+firestore-debug.log
