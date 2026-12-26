@@ -13,6 +13,18 @@ flutter pub get
 flutter run
 ```
 
+## Essayer sans projet Firebase
+
+Téléphone branché, débogage USB activé. Le premier terminal garde le Firebase simulé ouvert ; ses données sont perdues à l'arrêt.
+
+```powershell
+.\essai-local.ps1
+```
+
+```powershell
+flutter run -t lib/main_local.dart
+```
+
 ## Tester
 
 ```powershell
