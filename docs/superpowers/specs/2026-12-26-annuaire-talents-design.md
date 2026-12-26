@@ -1,6 +1,6 @@
 # Conception : l'annuaire des talents
 
-Date : 2026-12-26. Statut : **à valider**. Remplace, une fois validée, la [conception du premier parcours](2026-12-26-premier-parcours-design.md).
+Date : 2026-12-26. Statut : **validée le 2026-12-26**. Remplace la [conception du premier parcours](2026-12-26-premier-parcours-design.md).
 
 « Proposé » signale un choix fait par Claude, à corriger librement.
 
