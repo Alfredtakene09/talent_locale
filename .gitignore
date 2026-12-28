@@ -57,3 +57,4 @@ firestore-debug.log
 
 # Fichiers a diffuser
 /publication/
+/.firebase/
