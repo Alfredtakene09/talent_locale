@@ -7,6 +7,7 @@ import 'package:talents_local/screens/blocked_screen.dart';
 import 'package:talents_local/screens/favorites_screen.dart';
 import 'package:talents_local/screens/help_screen.dart';
 import 'package:talents_local/screens/terms_screen.dart';
+import 'package:talents_local/services/app_version.dart';
 import 'package:talents_local/services/auth_service.dart';
 import 'package:talents_local/services/favorites.dart';
 import 'package:talents_local/theme.dart';
@@ -144,9 +145,12 @@ class AppMenu extends StatelessWidget {
                 item(Icons.campaign_outlined, context.tr('Nouveautés'),
                     () => onOpenTab(1),
                     selected: tab == 1),
-                item(Icons.star_outline, context.tr('Mon talent'),
+                item(Icons.person_search_outlined, context.tr('Je cherche'),
                     () => onOpenTab(2),
                     selected: tab == 2),
+                item(Icons.star_outline, context.tr('Mon talent'),
+                    () => onOpenTab(3),
+                    selected: tab == 3),
                 item(Icons.favorite_border, context.tr('Mes favoris'),
                     () => push(const FavoritesScreen()),
                     trailing: favorites == 0 ? null : Text('$favorites')),
@@ -165,6 +169,11 @@ class AppMenu extends StatelessWidget {
                     () => push(const TermsScreen())),
                 item(Icons.privacy_tip_outlined, context.tr('Confidentialité'),
                     () => _openPrivacy(context)),
+                // Seul un téléphone qui a pris l'app sur le Play Store peut l'y
+                // noter. Google demande d'ouvrir la page depuis un bouton.
+                if (context.read<AppVersion>().fromPlay)
+                  item(Icons.star_rate_outlined, context.tr('Noter l\'app'),
+                      () => openLink(context, storePage, '$storePage')),
                 item(Icons.info_outline, context.tr('À propos'),
                     () => _showAbout(context)),
               ]),

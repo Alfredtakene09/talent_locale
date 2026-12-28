@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:talents_local/language.dart';
+import 'package:talents_local/main.dart' show AskReview;
 import 'package:talents_local/models/post.dart';
 import 'package:talents_local/services/profile_service.dart';
 import 'package:talents_local/video_link.dart';
@@ -46,6 +47,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       _sent = 0;
     });
     final video = _video.text.trim();
+    final askReview = context.read<AskReview>();
     try {
       await context.read<ProfileService>().addPost(
         widget.uid,
@@ -58,6 +60,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         },
       );
       if (mounted && ModalRoute.of(context)!.isCurrent) Navigator.pop(context);
+      await askReview();
     } catch (e) {
       debugPrint('Activité non publiée : $e');
       if (mounted) {

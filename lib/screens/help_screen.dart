@@ -35,6 +35,11 @@ class HelpScreen extends StatelessWidget {
                     .tr('Touchez le cœur pour la retrouver dans vos favoris.')
               ),
               (
+                Icons.person_search_outlined,
+                context.tr('Vous ne trouvez pas ? Publiez votre besoin dans '
+                    '« Je cherche » : les talents vous contacteront.')
+              ),
+              (
                 Icons.rate_review_outlined,
                 context.tr(
                     'Après une prestation, donnez votre avis sur sa fiche avec un '

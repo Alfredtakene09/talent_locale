@@ -46,8 +46,8 @@ void main() {
   test('sanction puis levée : la fiche redevient comme avant', () async {
     final awa = sampleProfile('awa');
     await app.profiles.saveProfile(awa);
-    Future<void> sanction(SanctionStatus status) =>
-        app.moderation.sanction('chef', awa, status, reason: 'Arnaque');
+    Future<void> sanction(SanctionStatus status) => app.moderation
+        .sanction('chef', 'awa', awa.name, status, reason: 'Arnaque');
     await sanction(SanctionStatus.warned);
     expect((await data('profiles/awa'))!['visible'], isTrue);
     await sanction(SanctionStatus.hidden);
@@ -148,8 +148,7 @@ void main() {
       (tester) async {
     await app.accept('awa');
     await app.profiles.saveProfile(sampleProfile('awa'));
-    await app.moderation.sanction(
-        'chef', sampleProfile('awa'), SanctionStatus.hidden,
+    await app.moderation.sanction('chef', 'awa', 'Awa', SanctionStatus.hidden,
         reason: 'Contenu choquant', note: 'Changez la photo.');
     await app.pump(tester, auth: signedInAs('awa'));
     await tester.tap(find.text('Mon talent'));

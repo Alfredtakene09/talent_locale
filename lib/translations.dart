@@ -576,10 +576,10 @@ const translations = <String, (String, String)>{
   'Compte banni': ('حساب محظور', 'Banned account'),
   'Motif : {}': ('السبب: {}', 'Reason: {}'),
   'Signaler': ('إبلاغ', 'Report'),
-  'Pour éviter les faux signalements, connectez-vous avec un compte Google. Le talent ne saura pas qui l\'a signalé.':
+  'Pour éviter les faux signalements, connectez-vous avec un compte Google. La personne ne saura pas qui l\'a signalée.':
       (
-    'لتجنب البلاغات الكاذبة، سجّل الدخول بحساب Google. لن يعرف صاحب الموهبة من أبلغ عنه.',
-    'To prevent false reports, sign in with a Google account. The talent will not know who reported them.'
+    'لتجنب البلاغات الكاذبة، سجّل الدخول بحساب Google. لن يعرف الشخص من أبلغ عنه.',
+    'To prevent false reports, sign in with a Google account. The person will not know who reported them.'
   ),
   'Supprimer cet avis': ('حذف هذا الرأي', 'Delete this review'),
   'Merci, votre adresse est confirmée.': (
@@ -766,5 +766,67 @@ const translations = <String, (String, String)>{
   'Aucune activité pour le moment.': (
     'لا توجد أنشطة حاليا.',
     'No activity yet.'
+  ),
+
+  // Je cherche, mises à jour et avis
+  'Pourquoi signaler cette demande ?': (
+    'لماذا تبلغ عن هذا الطلب؟',
+    'Why report this request?'
+  ),
+  'Demande « Je cherche »': ('طلب «أبحث عن»', '“I\'m looking for” request'),
+  'Demande supprimée': ('حُذف الطلب', 'Request deleted'),
+  'Publier ma demande': ('نشر طلبي', 'Post my request'),
+  'Pour éviter les fausses demandes, connectez-vous avec un compte Google. Votre adresse e-mail ne sera pas affichée.':
+      (
+    'لتجنب الطلبات الوهمية، سجّل الدخول بحساب Google. لن يظهر عنوان بريدك الإلكتروني.',
+    'To avoid fake requests, sign in with a Google account. Your email address will not be shown.'
+  ),
+  'Je cherche': ('أبحث عن', 'Looking for'),
+  'Impossible de charger les demandes.': (
+    'تعذر تحميل الطلبات.',
+    'Could not load the requests.'
+  ),
+  'Aucune demande pour le moment.\nPubliez la vôtre : les talents vous contacteront.':
+      (
+    'لا توجد طلبات حاليا.\nانشر طلبك وستتصل بك المواهب.',
+    'No requests yet.\nPost yours and talents will contact you.'
+  ),
+  'Cette demande n\'existe plus.': (
+    'لم يعد هذا الطلب موجودا.',
+    'This request no longer exists.'
+  ),
+  'Signaler cette demande': ('الإبلاغ عن هذا الطلب', 'Report this request'),
+  'Modifier ma demande': ('تعديل طلبي', 'Edit my request'),
+  'Bonjour, je réponds à votre demande sur Talents Locaux : « {} »': (
+    'السلام عليكم، أرد على طلبك في Talents Locaux: «{}»',
+    'Hello, I am replying to your request on Talents Locaux: “{}”'
+  ),
+  'Supprimer cette demande ?': ('حذف هذا الطلب؟', 'Delete this request?'),
+  'Supprimer la demande': ('حذف الطلب', 'Delete the request'),
+  'Votre demande est publiée.': ('نُشر طلبك.', 'Your request is posted.'),
+  'Supprimer votre demande ?': ('حذف طلبك؟', 'Delete your request?'),
+  'Demande supprimée.': ('حُذف الطلب.', 'Request deleted.'),
+  'Ce que vous cherchez': ('ما الذي تبحث عنه', 'What you are looking for'),
+  'Ex. Une couturière pour un mariage samedi': (
+    'مثال: خياطة لحفل زفاف يوم السبت',
+    'E.g. A dressmaker for a wedding on Saturday'
+  ),
+  'Tout le monde verra votre demande, votre nom et vos numéros pendant 30 jours. Supprimez-la dès que vous avez trouvé.':
+      (
+    'سيرى الجميع طلبك واسمك وأرقامك لمدة 30 يوما. احذفه بمجرد أن تجد ما تبحث عنه.',
+    'Everyone will see your request, your name and your numbers for 30 days. Delete it once you have found someone.'
+  ),
+  'Supprimer ma demande': ('حذف طلبي', 'Delete my request'),
+  'Une nouvelle version est disponible.': (
+    'تتوفر نسخة جديدة.',
+    'A new version is available.'
+  ),
+  'Mettre à jour': ('تحديث', 'Update'),
+  'Plus tard': ('لاحقا', 'Later'),
+  'Noter l\'app': ('تقييم التطبيق', 'Rate the app'),
+  'Vous ne trouvez pas ? Publiez votre besoin dans « Je cherche » : les talents vous contacteront.':
+      (
+    'لم تجد ما تريد؟ انشر حاجتك في «أبحث عن» وستتصل بك المواهب.',
+    'Can\'t find anyone? Post what you need in “Looking for” and talents will contact you.'
   ),
 };

@@ -253,7 +253,13 @@ class _ProfileDetailsState extends State<ProfileDetails> {
                   child: Center(child: RatingLabel(profile)),
                 ),
               const SizedBox(height: 16),
-              ContactButtons(profile),
+              ContactButtons(
+                whatsapp: profile.whatsapp,
+                phone: profile.phone,
+                email: profile.email,
+                message: context
+                    .tr('Bonjour, je vous ai trouvé sur Talents Locaux.'),
+              ),
               ...widget.actions,
               const SizedBox(height: 16),
               Text(profile.bio, textDirection: directionOf(profile.bio)),
@@ -310,8 +316,18 @@ class _ProfileDetailsState extends State<ProfileDetails> {
 
 /// Boutons des seuls moyens de contact renseignés.
 class ContactButtons extends StatelessWidget {
-  const ContactButtons(this.profile, {super.key});
-  final Profile profile;
+  const ContactButtons(
+      {super.key,
+      this.whatsapp,
+      this.phone,
+      this.email,
+      required this.message});
+  final String? whatsapp;
+  final String? phone;
+  final String? email;
+
+  /// Début de la conversation WhatsApp.
+  final String message;
 
   @override
   Widget build(BuildContext context) => Wrap(
@@ -319,7 +335,7 @@ class ContactButtons extends StatelessWidget {
         spacing: 8,
         runSpacing: 8,
         children: [
-          if (profile.whatsapp case final number?)
+          if (whatsapp case final number?)
             FilledButton.icon(
               // Vert WhatsApp foncé, lisible avec du texte blanc.
               style: FilledButton.styleFrom(
@@ -327,21 +343,16 @@ class ContactButtons extends StatelessWidget {
                   foregroundColor: Colors.white),
               icon: const Icon(Icons.chat_outlined),
               label: const Text('WhatsApp'),
-              onPressed: () => openLink(
-                  context,
-                  whatsappLink(
-                      number,
-                      context.tr(
-                          'Bonjour, je vous ai trouvé sur Talents Locaux.')),
-                  number),
+              onPressed: () =>
+                  openLink(context, whatsappLink(number, message), number),
             ),
-          if (profile.phone case final number?)
+          if (phone case final number?)
             OutlinedButton.icon(
               icon: const Icon(Icons.call_outlined),
               label: Text(context.tr('Appeler')),
               onPressed: () => openLink(context, callLink(number), number),
             ),
-          if (profile.email case final email?)
+          if (email case final email?)
             OutlinedButton.icon(
               icon: const Icon(Icons.mail_outline),
               label: Text(context.tr('E-mail')),

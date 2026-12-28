@@ -4,6 +4,7 @@ import 'package:talents_local/language.dart';
 import 'package:talents_local/models/moderation.dart';
 import 'package:talents_local/models/profile.dart';
 import 'package:talents_local/screens/profile_screen.dart';
+import 'package:talents_local/screens/requests_screen.dart';
 import 'package:talents_local/services/moderation_service.dart';
 import 'package:talents_local/widgets/common.dart';
 import 'package:talents_local/widgets/country_picker.dart';
@@ -93,7 +94,9 @@ class _AdminScreenState extends State<AdminScreen> {
 
   Widget _report(Report report, Profile? profile) => ListTile(
         leading: const Icon(Icons.flag_outlined),
-        title: Text(profile?.name ?? context.tr('Fiche indisponible')),
+        title: Text(report.isRequest
+            ? context.tr('Demande « Je cherche »')
+            : profile?.name ?? context.tr('Fiche indisponible')),
         subtitle: Text([
           context.tr(report.reason),
           if (report.reviewUid != null) context.tr('Concerne un avis'),
@@ -106,7 +109,12 @@ class _AdminScreenState extends State<AdminScreen> {
               action: (admin) =>
                   _service.closeReport(admin, report, profile?.name ?? '')),
         ),
-        onTap: () => _open(profile),
+        onTap: () => report.isRequest
+            ? Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => RequestScreen(report.profileUid)))
+            : _open(profile),
       );
 
   Widget _sanction(Sanction sanction, Profile? profile) => ListTile(
@@ -133,6 +141,7 @@ class _AdminScreenState extends State<AdminScreen> {
             LogAction.profileDeleted => context.tr('Fiche supprimée'),
             LogAction.postDeleted => context.tr('Activité supprimée'),
             LogAction.reviewDeleted => context.tr('Avis supprimé'),
+            LogAction.requestDeleted => context.tr('Demande supprimée'),
             LogAction.reportClosed => context.tr('Signalement traité'),
             LogAction.verified => context.tr('Badge « Vérifié » accordé'),
             LogAction.unverified => context.tr('Badge « Vérifié » retiré'),

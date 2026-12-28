@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:talents_local/language.dart';
+import 'package:talents_local/main.dart' show AskReview;
 import 'package:talents_local/models/profile.dart';
 import 'package:talents_local/models/review.dart';
 import 'package:talents_local/services/auth_service.dart';
@@ -36,13 +37,14 @@ class _ReviewScreenState extends State<ReviewScreen> {
     super.dispose();
   }
 
-  Future<void> _run(Future<void> Function() action, String done) async {
+  Future<bool> _run(Future<void> Function() action, String done) async {
     setState(() => _busy = true);
     try {
       await action();
-      if (!mounted) return;
+      if (!mounted) return false;
       showMessage(context, done);
       Navigator.pop(context);
+      return true;
     } catch (e) {
       debugPrint('Avis non enregistré : $e');
       if (mounted) {
@@ -52,6 +54,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
             context.tr(
                 'Avis non enregistré. Vérifiez votre connexion, puis réessayez.'));
       }
+      return false;
     }
   }
 
@@ -61,7 +64,8 @@ class _ReviewScreenState extends State<ReviewScreen> {
       showMessage(context, context.tr('Choisissez une note de 1 à 5 étoiles.'));
       return;
     }
-    await _run(
+    final askReview = context.read<AskReview>();
+    final saved = await _run(
       () => _service.saveReview(
         widget.profile.uid,
         Review(
@@ -74,6 +78,8 @@ class _ReviewScreenState extends State<ReviewScreen> {
       ),
       context.tr('Merci, votre avis est publié.'),
     );
+    // Quelle que soit la note donnée : Google interdit de trier.
+    if (saved) await askReview();
   }
 
   Future<void> _delete() async {

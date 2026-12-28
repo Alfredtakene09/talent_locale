@@ -134,21 +134,59 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll(['profileUid', 'reason',
              'createdAt', 'reporterUid'])
         && request.resource.data.keys().hasOnly(['profileUid', 'reason',
-             'createdAt', 'reporterUid', 'reviewUid'])
+             'createdAt', 'reporterUid', 'reviewUid', 'request'])
         && request.resource.data.reporterUid == request.auth.uid
         && isText(request.resource.data.profileUid, 1, 128)
-        && exists(/databases/$(database)/documents/profiles/$(request.resource.data.profileUid))
-        && ('reviewUid' in request.resource.data
+        && ('request' in request.resource.data
+            ? request.resource.data.request == true
+              && !('reviewUid' in request.resource.data)
+              && exists(/databases/$(database)/documents/requests/$(request.resource.data.profileUid))
+              && reportId == request.auth.uid + '_'
+                   + request.resource.data.profileUid + '_request'
+            : exists(/databases/$(database)/documents/profiles/$(request.resource.data.profileUid))
+              && ('reviewUid' in request.resource.data
             ? isText(request.resource.data.reviewUid, 1, 128)
               && exists(/databases/$(database)/documents/profiles/$(request.resource.data.profileUid)/reviews/$(request.resource.data.reviewUid))
               && reportId == request.auth.uid + '_'
                    + request.resource.data.profileUid + '_'
                    + request.resource.data.reviewUid
             : reportId == request.auth.uid + '_'
-                + request.resource.data.profileUid)
+                + request.resource.data.profileUid))
         && request.resource.data.reason in reportReasons()
         && request.resource.data.createdAt == request.time;
       allow read, delete: if isAdmin();
+    }
+
+    // Dernière version de l'app. Écrit depuis le PC (README), jamais par l'app.
+    match /config/app {
+      allow get: if true;
+    }
+
+    // « Je cherche… » : une demande par compte, son identifiant est le compte.
+    match /requests/{uid} {
+      function isRequest(data) {
+        return data.keys().hasAll(['name', 'text', 'category', 'country',
+              'province', 'city', 'createdAt'])
+          && data.keys().hasOnly(['name', 'text', 'category', 'country',
+              'province', 'city', 'createdAt', 'whatsapp', 'phone'])
+          && isText(data.name, 2, 50)
+          && isText(data.text, 10, 300)
+          && data.category in categories()
+          && data.country is string
+          && data.country.matches('^[A-Z]{2}$')
+          && (data.country == 'TD' ? data.province in provinces()
+              : isText(data.province, 2, 80))
+          && isText(data.city, 2, 80)
+          && data.keys().hasAny(['whatsapp', 'phone'])
+          && (!('whatsapp' in data) || isPhone(data.whatsapp))
+          && (!('phone' in data) || isPhone(data.phone))
+          && data.createdAt == request.time;
+      }
+
+      allow read: if true;
+      allow create, update: if canPublish(uid)
+        && isRequest(request.resource.data);
+      allow delete: if isUser(uid) || isAdmin();
     }
 
     // Sanction en cours. La personne concernée peut en lire le motif.

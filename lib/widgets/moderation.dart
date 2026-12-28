@@ -38,20 +38,26 @@ Future<bool> moderate(BuildContext context,
   return success;
 }
 
+/// Sanctionne un compte, après avoir demandé le motif.
+Future<void> sanctionAccount(BuildContext context, String uid, String name,
+    SanctionStatus status) async {
+  final service = context.read<ModerationService>();
+  final motive = await showDialog<(String, String)>(
+      context: context, builder: (_) => _MotiveDialog(status));
+  if (motive == null || !context.mounted) return;
+  await moderate(context,
+      action: (admin) => service.sanction(admin, uid, name, status,
+          reason: motive.$1, note: motive.$2));
+}
+
 /// Choix du menu d'une fiche, pour l'administrateur.
 List<PopupMenuEntry<VoidCallback>> moderationItems(
     BuildContext context, Profile profile, Sanction? sanction) {
   final service = context.read<ModerationService>();
   if (profile.uid == context.read<AuthService>().currentUser?.uid) return [];
 
-  Future<void> punish(SanctionStatus status) async {
-    final motive = await showDialog<(String, String)>(
-        context: context, builder: (_) => _MotiveDialog(status));
-    if (motive == null || !context.mounted) return;
-    await moderate(context,
-        action: (admin) => service.sanction(admin, profile, status,
-            reason: motive.$1, note: motive.$2));
-  }
+  Future<void> punish(SanctionStatus status) =>
+      sanctionAccount(context, profile.uid, profile.name, status);
 
   Future<void> delete() async {
     final deleted = await moderate(

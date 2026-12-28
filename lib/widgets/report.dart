@@ -6,17 +6,20 @@ import 'package:talents_local/services/auth_service.dart';
 import 'package:talents_local/services/profile_service.dart';
 import 'package:talents_local/widgets/common.dart';
 
-/// Signale une fiche, ou l'avis de [reviewUid] sur cette fiche.
+/// Signale une fiche, l'avis de [reviewUid] sur cette fiche, ou, avec
+/// [request], la demande de ce compte.
 Future<void> reportContent(BuildContext context, String profileUid,
-    {String? reviewUid}) async {
+    {String? reviewUid, bool request = false}) async {
   final service = context.read<ProfileService>();
   final auth = context.read<AuthService>();
   final reason = await showDialog<String>(
     context: context,
     builder: (context) => SimpleDialog(
-      title: Text(reviewUid == null
-          ? context.tr('Pourquoi signaler cette fiche ?')
-          : context.tr('Pourquoi signaler cet avis ?')),
+      title: Text(request
+          ? context.tr('Pourquoi signaler cette demande ?')
+          : reviewUid == null
+              ? context.tr('Pourquoi signaler cette fiche ?')
+              : context.tr('Pourquoi signaler cet avis ?')),
       children: [
         for (final reason in reportReasons)
           SimpleDialogOption(
@@ -40,7 +43,7 @@ Future<void> reportContent(BuildContext context, String profileUid,
           context.tr('Signaler'),
           context
               .tr('Pour éviter les faux signalements, connectez-vous avec un '
-                  'compte Google. Le talent ne saura pas qui l\'a signalé.'),
+                  'compte Google. La personne ne saura pas qui l\'a signalée.'),
           action: context.tr('Continuer avec Google'))) {
     return;
   }
@@ -48,7 +51,7 @@ Future<void> reportContent(BuildContext context, String profileUid,
   try {
     if (auth.currentUser == null && !await auth.signInWithGoogle()) return;
     await service.report(auth.currentUser!.uid, profileUid, reason,
-        reviewUid: reviewUid);
+        reviewUid: reviewUid, request: request);
   } catch (e) {
     debugPrint('Signalement non envoyé : $e');
     sent = false;

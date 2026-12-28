@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:talents_local/language.dart';
 import 'package:talents_local/main.dart';
+import 'package:talents_local/services/app_version.dart';
 import 'package:talents_local/services/auth_service.dart';
 import 'package:talents_local/services/favorites.dart';
 import 'package:talents_local/services/moderation_service.dart';
@@ -52,5 +53,7 @@ void main() async {
     blocked: Blocked(prefs),
     language: Language(prefs),
     zone: Zone(prefs, await phoneCountry()),
+    // --dart-define=BUILD=1 pour essayer la barre de mise à jour.
+    version: const AppVersion(build: int.fromEnvironment('BUILD')),
   ));
 }

@@ -1,0 +1,13 @@
+[
+  {
+    "path": "config/app",
+    "fields": {
+      "apk": {
+        "integerValue": "9"
+      },
+      "play": {
+        "integerValue": "0"
+      }
+    }
+  }
+]

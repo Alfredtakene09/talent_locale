@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:talents_local/models/moderation.dart';
 import 'package:talents_local/models/post.dart';
 import 'package:talents_local/models/profile.dart';
+import 'package:talents_local/models/talent_request.dart';
 import 'package:talents_local/services/profile_service.dart';
 
 /// Actions de l'administrateur. firestore.rules les refuse à tout autre compte.
@@ -69,10 +70,10 @@ class ModerationService {
       _firestore.collection('moderation_log').doc();
 
   /// Avertit, masque ou bannit. La fiche disparaît dans les deux derniers cas.
-  Future<void> sanction(String adminUid, Profile profile, SanctionStatus status,
+  Future<void> sanction(
+          String adminUid, String uid, String name, SanctionStatus status,
           {required String reason, String note = ''}) =>
       _firestore.runTransaction((transaction) async {
-        final uid = profile.uid;
         final old = (await transaction.get(_sanction(uid))).data();
         final current = (await transaction.get(_profile(uid))).data();
         final held = old != null && old['status'] != SanctionStatus.warned.name;
@@ -82,7 +83,7 @@ class ModerationService {
           'status': status.name,
           'reason': reason,
           'note': note,
-          'name': profile.name,
+          'name': name,
           'wasVisible': visible,
           'at': FieldValue.serverTimestamp(),
         });
@@ -90,10 +91,12 @@ class ModerationService {
           transaction.update(_profile(uid),
               {'visible': status == SanctionStatus.warned && visible});
         }
+        if (status == SanctionStatus.banned) {
+          transaction.delete(_firestore.doc('requests/$uid'));
+        }
         transaction.set(
             _newEntry,
-            _entry(adminUid, uid, profile.name,
-                LogAction.values.byName(status.name),
+            _entry(adminUid, uid, name, LogAction.values.byName(status.name),
                 reason: reason, note: note));
       }).timeout(_timeout);
 
@@ -150,25 +153,32 @@ class ModerationService {
       on ? LogAction.featured : LogAction.unfeatured);
 
   // Le journal d'abord : une suppression ne passe jamais inaperçue.
-  Future<void> _record(String adminUid, Profile profile, LogAction action) =>
+  Future<void> _record(
+          String adminUid, String uid, String name, LogAction action) =>
       _firestore.runTransaction((transaction) async {
-        transaction.set(
-            _newEntry, _entry(adminUid, profile.uid, profile.name, action));
+        transaction.set(_newEntry, _entry(adminUid, uid, name, action));
       }).timeout(_timeout);
 
+  Future<void> deleteRequest(String adminUid, TalentRequest request) async {
+    await _record(
+        adminUid, request.uid, request.name, LogAction.requestDeleted);
+    await _profiles.deleteRequest(request.uid);
+  }
+
   Future<void> deletePost(String adminUid, Profile profile, Post post) async {
-    await _record(adminUid, profile, LogAction.postDeleted);
+    await _record(adminUid, profile.uid, profile.name, LogAction.postDeleted);
     await _profiles.deletePost(profile.uid, post);
   }
 
   Future<void> deleteReview(
       String adminUid, Profile profile, String authorUid) async {
-    await _record(adminUid, profile, LogAction.reviewDeleted);
+    await _record(adminUid, profile.uid, profile.name, LogAction.reviewDeleted);
     await _profiles.deleteReview(profile.uid, authorUid);
   }
 
   Future<void> deleteProfile(String adminUid, Profile profile) async {
-    await _record(adminUid, profile, LogAction.profileDeleted);
+    await _record(
+        adminUid, profile.uid, profile.name, LogAction.profileDeleted);
     await _profiles.deleteProfile(profile.uid);
   }
 

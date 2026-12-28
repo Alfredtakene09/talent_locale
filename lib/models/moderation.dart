@@ -28,12 +28,16 @@ class Report {
   final String id;
   final String profileUid;
   final String? reviewUid;
+
+  /// Concerne la demande « Je cherche » du compte, pas sa fiche.
+  final bool isRequest;
   final String reason;
   final DateTime createdAt;
 
   Report.fromMap(this.id, Map<String, dynamic> map)
       : profileUid = map['profileUid'] ?? '',
         reviewUid = map['reviewUid'],
+        isRequest = map['request'] == true,
         reason = map['reason'] ?? '',
         createdAt =
             (map['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now();
@@ -48,6 +52,7 @@ enum LogAction {
   profileDeleted,
   postDeleted,
   reviewDeleted,
+  requestDeleted,
   reportClosed,
   verified,
   unverified,

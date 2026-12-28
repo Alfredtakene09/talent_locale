@@ -5,6 +5,7 @@ import 'package:talents_local/models/moderation.dart';
 import 'package:talents_local/models/post.dart';
 import 'package:talents_local/models/profile.dart';
 import 'package:talents_local/models/review.dart';
+import 'package:talents_local/models/talent_request.dart';
 import 'package:talents_local/services/photos.dart';
 
 class ProfileService {
@@ -128,6 +129,57 @@ class ProfileService {
       ..sort((a, b) => b.$2.createdAt.compareTo(a.$2.createdAt));
   }
 
+  DocumentReference<Map<String, dynamic>> _request(String uid) =>
+      _firestore.doc('requests/$uid');
+
+  /// Demandes récentes de [country], ou du monde entier.
+  // shortcut: les 100 plus récentes, paginer quand un pays les dépasse
+  Stream<List<TalentRequest>> requests({String? country}) {
+    Query<Map<String, dynamic>> query = _firestore.collection('requests');
+    if (country != null) query = query.where('country', isEqualTo: country);
+    return query
+        .where('createdAt',
+            isGreaterThan: Timestamp.fromDate(
+                DateTime.now().subtract(const Duration(days: requestDays))))
+        .orderBy('createdAt', descending: true)
+        .limit(100)
+        .snapshots()
+        .map((s) =>
+            [for (final d in s.docs) TalentRequest.fromMap(d.id, d.data())]);
+  }
+
+  Stream<TalentRequest?> request(String uid) => _request(uid).snapshots().map(
+      (d) => d.data() == null ? null : TalentRequest.fromMap(d.id, d.data()!));
+
+  /// Demande de [uid], même ancienne, demandée au serveur avant de la modifier.
+  Future<TalentRequest?> myRequest(String uid) async {
+    final doc = await _request(uid)
+        .get(const GetOptions(source: Source.server))
+        .timeout(_timeout);
+    return doc.data() == null ? null : TalentRequest.fromMap(uid, doc.data()!);
+  }
+
+  /// Publie la demande, ou remplace la précédente.
+  Future<void> saveRequest(TalentRequest request) =>
+      _firestore.runTransaction((transaction) async {
+        transaction.set(_request(request.uid), {
+          'name': request.name,
+          'text': request.text,
+          'category': request.category,
+          'country': request.country,
+          'province': request.province,
+          'city': request.city,
+          if (request.whatsapp != null) 'whatsapp': request.whatsapp,
+          if (request.phone != null) 'phone': request.phone,
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+      }).timeout(_timeout);
+
+  Future<void> deleteRequest(String uid) =>
+      _firestore.runTransaction((transaction) async {
+        transaction.delete(_request(uid));
+      }).timeout(_timeout);
+
   CollectionReference<Map<String, dynamic>> _likes(String by) =>
       _account(by).collection('likes');
 
@@ -225,14 +277,20 @@ class ProfileService {
 
   /// Lu seulement par l'administrateur. Recommencer remplace le précédent.
   Future<void> report(String reporterUid, String uid, String reason,
-      {String? reviewUid}) {
-    final id = [reporterUid, uid, if (reviewUid != null) reviewUid].join('_');
+      {String? reviewUid, bool request = false}) {
+    final id = [
+      reporterUid,
+      uid,
+      if (reviewUid != null) reviewUid,
+      if (request) 'request',
+    ].join('_');
     return _firestore.runTransaction((transaction) async {
       transaction.set(_firestore.doc('reports/$id'), {
         'reporterUid': reporterUid,
         'profileUid': uid,
         'reason': reason,
         if (reviewUid != null) 'reviewUid': reviewUid,
+        if (request) 'request': true,
         'createdAt': FieldValue.serverTimestamp(),
       });
     }).timeout(_timeout);
@@ -386,7 +444,7 @@ class ProfileService {
   }
 
   /// Efface le contenu d'un compte avant le compte lui-même : fiche, photos,
-  /// activités, « j'aime », avis donnés ou reçus. Peut être relancé après un échec.
+  /// activités, « j'aime », demande, avis donnés ou reçus. Peut être relancé après un échec.
   Future<void> deleteAll(String uid) async {
     final given = await _firestore
         .collectionGroup('reviews')
@@ -397,6 +455,7 @@ class ProfileService {
       await deleteReview(review.reference.parent.parent!.id, uid);
     }
     await _deleteLikes(uid);
+    await deleteRequest(uid);
     await deleteProfile(uid, closeAccount: true);
   }
 

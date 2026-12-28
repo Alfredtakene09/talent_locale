@@ -583,3 +583,57 @@ test('« j’aime » : compte banni, fiche masquée, activité effacée', async 
   await counted(as('awa'), 'posts', 'p1', null);
   await assertSucceeds(like(as('zoe'), 'zoe', false, 0));
 });
+
+const demand = (overrides = {}) => ({
+  name: 'Ben',
+  text: 'Une couturière pour un mariage samedi',
+  category: 'Couture et mode',
+  country: 'TD',
+  province: 'Batha',
+  city: 'Ati',
+  whatsapp: '+23566000000',
+  createdAt: serverTimestamp(),
+  ...overrides,
+});
+const ask = (data = demand(), uid = 'ben', db = as(uid)) => setDoc(doc(db, 'requests', uid), data);
+
+test('demande : une par compte, lisible par tous, champs contrôlés', async () => {
+  await assertFails(ask(demand(), 'ben', visitor()));
+  await assertFails(ask(demand(), 'ben', as('zoe')));
+  await assertFails(ask(demand(), 'sansregles'));
+  const unconfirmed = env.authenticatedContext('zoe', { email: 'zoe@example.com', email_verified: false }).firestore();
+  await assertFails(ask(demand(), 'zoe', unconfirmed));
+  for (const wrong of [
+    { text: 'court' }, { text: 'x'.repeat(301) }, { category: 'Autre chose' }, { province: 'Bretagne' },
+    { country: 'France' }, { whatsapp: '66000000' }, { prix: 5 }, { createdAt: new Date(2030, 1, 1) },
+  ]) await assertFails(ask(demand(wrong)));
+  await assertFails(ask(without(demand(), 'whatsapp')));
+  await assertSucceeds(ask());
+  await assertSucceeds(ask(demand({ country: 'FR', province: 'Bretagne', city: 'Brest' })));
+  await assertSucceeds(getDocs(collection(visitor(), 'requests')));
+  await assertFails(deleteDoc(doc(as('zoe'), 'requests/ben')));
+  await assertSucceeds(deleteDoc(doc(as('ben'), 'requests/ben')));
+  await ask();
+  await assertSucceeds(deleteDoc(doc(admin(), 'requests/ben')));
+  await sanction('banned', 'ben');
+  await assertFails(ask());
+});
+
+test('demande : signalement', async () => {
+  const send = (extra = {}, id = 'zoe_ben_request') =>
+    setDoc(doc(as('zoe'), 'reports', id), {
+      profileUid: 'ben', reason: 'Arnaque', reporterUid: 'zoe', createdAt: serverTimestamp(), request: true, ...extra,
+    });
+  await assertFails(send());
+  await ask();
+  await assertSucceeds(send());
+  await assertFails(send({}, 'zoe_ben'));
+  await assertFails(send({ request: false }));
+  await assertFails(send({ reviewUid: 'awa' }));
+});
+
+test('version de l’app : lisible par tous, jamais modifiable par l’app', async () => {
+  await assertSucceeds(getDoc(doc(visitor(), 'config/app')));
+  await assertFails(setDoc(doc(admin(), 'config/app'), { apk: 99 }));
+  await assertFails(getDoc(doc(visitor(), 'config/autre')));
+});

@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:talents_local/language.dart';
 import 'package:talents_local/main.dart';
 import 'package:talents_local/models/profile.dart';
+import 'package:talents_local/services/app_version.dart';
 import 'package:talents_local/services/auth_service.dart';
 import 'package:talents_local/services/favorites.dart';
 import 'package:talents_local/services/moderation_service.dart';
@@ -93,6 +94,9 @@ class TestApp {
   final sharedImages = <Uint8List>[];
   bool canOpen = true;
   String phoneCountry = 'TD';
+  int build = 0;
+  bool fromPlay = false;
+  int reviewsAsked = 0;
   String? googleToken = 'jeton';
   late final profiles = ProfileService(photos: photos, firestore: db);
   late final moderation = ModerationService(profiles: profiles, firestore: db);
@@ -113,6 +117,8 @@ class TestApp {
       moderation: moderation,
       language: Language(prefs),
       zone: Zone(prefs, phoneCountry),
+      version: AppVersion(build: build, fromPlay: fromPlay, firestore: db),
+      askReview: () async => reviewsAsked++,
       shareText: (text, {image}) async {
         shared.add(text);
         if (image != null) sharedImages.add(image);

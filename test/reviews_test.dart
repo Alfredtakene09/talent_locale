@@ -96,6 +96,7 @@ void main() {
     await tapVisible(tester, find.text('Publier mon avis'));
     expect(find.text('Très soigné'), findsOneWidget);
     expect(find.text('4,0 (1)'), findsOneWidget);
+    expect(app.reviewsAsked, 1);
     expect(find.byTooltip('Signaler cet avis'), findsNothing);
 
     await tapVisible(tester, find.text('Modifier mon avis'));

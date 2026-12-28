@@ -74,6 +74,23 @@ Le lien `https://talent-local-3ea09.web.app/t/<uid>` ouvre `site/fiche.html`, qu
 
 Le fil réunit les 3 dernières activités des 20 talents actifs récemment, dans le pays choisi ou parmi les favoris. Un « j'aime » est un document `accounts/{uid}/likes/{talent}_{activité}`, lisible par son auteur seul ; le total `likes` de l'activité change dans la même écriture, ce que les règles vérifient.
 
+## « Je cherche »
+
+Une demande est un document `requests/{uid}` : une seule par compte, ce qui limite les abus. L'app montre celles de moins de 30 jours. Bannir un compte efface sa demande.
+
+## Mises à jour et avis
+
+À l'ouverture, l'app compare son numéro de version (le nombre après `+` dans `pubspec.yaml`) à `config/app` : `play` si elle vient du Play Store, `apk` sinon. Si elle est en retard, une barre ouvre la page du Play Store ou `site/telecharger.html`. Google interdit aux apps du Play Store de se mettre à jour autrement.
+
+Après avoir mis les fichiers d'une version dans `publication/`, mettre les APK en ligne, **puis** annoncer la version dans `tool/version.json` :
+
+```powershell
+bash tool/telechargement.sh 1.7.0
+node tool/sauvegarde.mjs --restaurer tool/version.json --oui
+```
+
+N'augmenter `play` que lorsque Google a publié la version. La fenêtre d'avis de Google s'ouvre après un avis ou une activité publiés, si Google le veut bien, et seulement si l'app vient du Play Store.
+
 ## Sauvegarder la base
 
 ```powershell
@@ -99,7 +116,7 @@ flutter build apk --release --split-per-abi
 flutter build appbundle --release
 ```
 
-Les APK se partagent directement ; l'AAB est pour le Play Store. La signature vient de `android/key.properties` et `android/talents-locaux.jks`, absents de Git : **sans une copie de ces deux fichiers, aucune mise à jour de l'app n'est possible**. Sur le Play Store, ajouter aussi dans Firebase l'empreinte SHA-1 de la clé de Google Play, sinon la connexion Google échoue.
+Les APK se partagent directement ; l'AAB est pour le Play Store. La signature vient de `android/key.properties` et `android/talents-locaux.jks`, absents de Git : **sans une copie de ces deux fichiers, aucune mise à jour de l'app n'est possible**. Sur le Play Store, fournir cette même clé à Google lors de la création de l'app, pour que les APK partagés puissent passer à la version du Play Store ; sinon, ajouter aussi dans Firebase l'empreinte SHA-1 de la clé de Google Play, sinon la connexion Google échoue.
 
 La politique de confidentialité et les règles d'utilisation sont dans `site/` : `firebase deploy --only hosting`.
 
