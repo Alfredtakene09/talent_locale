@@ -69,10 +69,10 @@ service cloud.firestore {
         && after.get('ratingSum', 0) == before.get('ratingSum', 0) + now - was;
     }
 
-    // Une photo vient toujours du dossier Storage de son auteur.
+    // Une photo est toujours rangée sous la fiche de son auteur.
     function isPhoto(value, uid) {
       return value is string
-        && value.matches('^profiles/' + uid + '/[A-Za-z0-9_-]+[.]jpg$');
+        && value.matches('^profiles/' + uid + '/photos/[A-Za-z0-9_-]+$');
     }
 
     // Mêmes adresses que lib/video_link.dart.
@@ -171,6 +171,20 @@ service cloud.firestore {
               || isVideo(request.resource.data.videoUrl))
           && request.resource.data.createdAt == request.time;
         allow delete: if isUser(uid);
+      }
+
+      // Dans la base plutôt que dans Storage, qui exige une carte bancaire.
+      match /photos/{photoId} {
+        allow get: if true;
+        allow list, delete: if isUser(uid);
+        // update : une nouvelle tentative renvoie la même photo.
+        allow create, update: if isUser(uid)
+          && request.resource.data.keys().hasAll(['bytes', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['bytes', 'createdAt'])
+          && request.resource.data.bytes is bytes
+          && request.resource.data.bytes.size() > 0
+          && request.resource.data.bytes.size() <= 700 * 1024
+          && request.resource.data.createdAt == request.time;
       }
 
       // Un avis par compte : son identifiant est celui de l'auteur.

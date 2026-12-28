@@ -6,5 +6,4 @@ $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 Set-Location $PSScriptRoot
 & $adb reverse tcp:8080 tcp:8080
 & $adb reverse tcp:9099 tcp:9099
-& $adb reverse tcp:9199 tcp:9199
-& .\firestore-tests\node_modules\.bin\firebase.cmd emulators:start --project demo-talents --only "auth,firestore,storage"
+& .\firestore-tests\node_modules\.bin\firebase.cmd emulators:start --project demo-talents --only "auth,firestore"

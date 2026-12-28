@@ -6,6 +6,7 @@ import {
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
+  Bytes,
   collection,
   collectionGroup,
   deleteDoc,
@@ -21,14 +22,12 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { deleteObject, getBytes, listAll, ref, uploadBytes } from 'firebase/storage';
 
 setLogLevel('error');
 
 let env;
 const as = (uid) => env.authenticatedContext(uid).firestore();
 const visitor = () => env.unauthenticatedContext().firestore();
-const filesOf = (uid) => env.authenticatedContext(uid).storage();
 
 const profile = (overrides = {}) => ({
   name: 'Awa',
@@ -62,18 +61,16 @@ before(async () => {
   env = await initializeTestEnvironment({
     projectId: 'demo-talents',
     firestore: { rules: readFileSync('../firestore.rules', 'utf8') },
-    storage: { rules: readFileSync('../storage.rules', 'utf8') },
   });
 });
 beforeEach(async () => {
   await env.clearFirestore();
-  await env.clearStorage();
 });
 after(() => env.cleanup());
 
 test('fiche complète ou minimale acceptée', async () => {
   await assertSucceeds(
-    save(profile({ photoPath: 'profiles/awa/a1.jpg', phone: '+23566000000', email: 'awa@example.com' })),
+    save(profile({ photoPath: 'profiles/awa/photos/a1', phone: '+23566000000', email: 'awa@example.com' })),
   );
   await assertSucceeds(updateDoc(awa(as('awa')), { photoPath: deleteField(), updatedAt: serverTimestamp() }));
 });
@@ -90,7 +87,7 @@ test('fiche invalide refusée', async () => {
     { whatsapp: '66000000' },
     { email: 'awa' },
     { photoPath: 'https://evil.td/a.jpg' },
-    { photoPath: 'profiles/ben/a1.jpg' },
+    { photoPath: 'profiles/ben/photos/a1' },
     { createdAt: new Date(0) },
     { admin: true },
   ]) {
@@ -142,7 +139,7 @@ test('date de création non modifiable', async () => {
 test('activité : auteur, contenu et photos contrôlés', async () => {
   await assertFails(publish(post()));
   await save(profile());
-  const photos = (n, uid = 'awa') => Array.from({ length: n }, (_, i) => `profiles/${uid}/a${i}.jpg`);
+  const photos = (n, uid = 'awa') => Array.from({ length: n }, (_, i) => `profiles/${uid}/photos/a${i}`);
   await assertFails(publish(post(), 'ben'));
   for (const bad of [
     { text: 'x' },
@@ -182,21 +179,33 @@ test('liens vidéo : sites connus seulement', async () => {
 });
 
 test('photos : lecture publique, écriture par le propriétaire', async () => {
-  const jpeg = { contentType: 'image/jpeg' };
-  const bytes = new Uint8Array([1, 2, 3]);
-  const path = 'profiles/awa/a1.jpg';
-  await assertFails(uploadBytes(ref(filesOf('ben'), path), bytes, jpeg));
-  await assertFails(uploadBytes(ref(filesOf('awa'), path), bytes, { contentType: 'text/html' }));
-  await assertFails(uploadBytes(ref(filesOf('awa'), path), new Uint8Array(5 * 1024 * 1024 + 1), jpeg));
-  await assertSucceeds(uploadBytes(ref(filesOf('awa'), path), bytes, jpeg));
-  await assertSucceeds(uploadBytes(ref(filesOf('awa'), path), bytes, jpeg));
-  await assertFails(uploadBytes(ref(filesOf('ben'), path), bytes, jpeg));
-  const publicFiles = env.unauthenticatedContext().storage();
-  await assertSucceeds(getBytes(ref(publicFiles, path)));
-  await assertFails(listAll(ref(publicFiles, 'profiles/awa')));
-  await assertFails(deleteObject(ref(filesOf('ben'), path)));
-  await assertSucceeds(listAll(ref(filesOf('awa'), 'profiles/awa')));
-  await assertSucceeds(deleteObject(ref(filesOf('awa'), path)));
+  const photo = (size, overrides = {}) => ({
+    bytes: Bytes.fromUint8Array(new Uint8Array(size)),
+    createdAt: serverTimestamp(),
+    ...overrides,
+  });
+  const path = 'profiles/awa/photos/a1';
+  const send = (db, data) => setDoc(doc(db, path), data);
+  await assertFails(send(as('ben'), photo(3)));
+  await assertFails(send(visitor(), photo(3)));
+  for (const bad of [
+    photo(700 * 1024 + 1),
+    photo(0),
+    photo(3, { bytes: 'texte' }),
+    photo(3, { createdAt: new Date(0) }),
+    photo(3, { note: 'x' }),
+  ]) {
+    await assertFails(send(as('awa'), bad));
+  }
+  await assertSucceeds(send(as('awa'), photo(700 * 1024)));
+  // Une nouvelle tentative renvoie la même photo au même endroit.
+  await assertSucceeds(send(as('awa'), photo(3)));
+  await assertFails(send(as('ben'), photo(3)));
+  await assertSucceeds(getDoc(doc(visitor(), path)));
+  await assertFails(getDocs(collection(visitor(), 'profiles/awa/photos')));
+  await assertFails(deleteDoc(doc(as('ben'), path)));
+  await assertSucceeds(getDocs(collection(as('awa'), 'profiles/awa/photos')));
+  await assertSucceeds(deleteDoc(doc(as('awa'), path)));
 });
 
 test('signalement : anonyme, contrôlé et illisible', async () => {

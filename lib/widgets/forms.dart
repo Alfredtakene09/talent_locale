@@ -22,7 +22,7 @@ Future<List<Uint8List>> pickPhotos(BuildContext context, int limit) async {
         if (photo.length <= maxPhotoBytes) photo,
     ];
     if (accepted.length < photos.length && context.mounted) {
-      showMessage(context, 'Photo trop lourde (5 Mo au plus).');
+      showMessage(context, 'Photo trop lourde. Essayez avec une autre.');
     }
     return accepted;
   } on PlatformException catch (e) {

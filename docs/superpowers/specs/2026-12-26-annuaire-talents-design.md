@@ -47,6 +47,8 @@ Puis, le même jour : connexion Google, et avis des clients (1 à 5 étoiles, co
 - L'avis est dans `profiles/{uid}/reviews/{auteur}` ; `ratingCount` et `ratingSum` sont sur la fiche. Les règles exigent que les deux changent ensemble, sans serveur.
 - Le talent ne peut pas effacer un avis, seulement le signaler. Effacer un avis dans la console demande de corriger aussi `ratingCount` et `ratingSum`.
 
+Le 2026-12-27 : photos dans Firestore (`profiles/{uid}/photos/{id}`, 700 Ko au plus, environ 100 Ko en pratique), à la place de Storage, qui exige une carte bancaire. Les passages sur Storage plus bas ne valent donc plus.
+
 ## Écrans
 
 ```

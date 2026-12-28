@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:talents_local/main.dart';
@@ -21,7 +20,6 @@ void main() async {
       appId: '1:1:android:1',
       messagingSenderId: '1',
       projectId: 'demo-talents',
-      storageBucket: 'demo-talents.appspot.com',
     ),
   );
   // Sans automaticHostMapping: false, 127.0.0.1 deviendrait 10.0.2.2, qui
@@ -31,9 +29,7 @@ void main() async {
       .useAuthEmulator(host, 9099, automaticHostMapping: false);
   FirebaseFirestore.instance
       .useFirestoreEmulator(host, 8080, automaticHostMapping: false);
-  await FirebaseStorage.instance
-      .useStorageEmulator(host, 9199, automaticHostMapping: false);
-  final photos = Photos(host: 'http://$host:9199');
+  final photos = Photos();
   runApp(MyApp(
     // Le vrai choix de compte exige un projet Firebase : ici, un faux client.
     auth: AuthService(

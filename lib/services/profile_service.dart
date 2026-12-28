@@ -113,7 +113,7 @@ class ProfileService {
     var photoPath = profile.photoPath;
     var photoSent = true;
     if (newPhoto != null) {
-      final path = 'profiles/${profile.uid}/${newId()}.jpg';
+      final path = 'profiles/${profile.uid}/photos/${newId()}';
       try {
         await _photos.upload(path, newPhoto);
         photoPath = path;
@@ -179,7 +179,7 @@ class ProfileService {
     void Function(int sent)? onPhotoSent,
   }) async {
     final paths = [
-      for (var i = 0; i < photos.length; i++) 'profiles/$uid/$id-$i.jpg',
+      for (var i = 0; i < photos.length; i++) 'profiles/$uid/photos/$id-$i',
     ];
     final post = _posts(uid).doc(id);
     try {

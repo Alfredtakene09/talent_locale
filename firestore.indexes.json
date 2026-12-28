@@ -1,6 +1,7 @@
 {
   "indexes": [],
   "fieldOverrides": [
+    { "collectionGroup": "photos", "fieldPath": "bytes", "indexes": [] },
     {
       "collectionGroup": "reviews",
       "fieldPath": "authorUid",

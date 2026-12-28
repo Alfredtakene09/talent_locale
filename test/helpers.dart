@@ -29,7 +29,7 @@ class FakePhotos implements Photos {
   @override
   Future<void> upload(String path, Uint8List bytes) async {
     if (failOn(path)) {
-      throw FirebaseException(plugin: 'firebase_storage', code: 'timeout');
+      throw FirebaseException(plugin: 'cloud_firestore', code: 'timeout');
     }
     stored.add(path);
   }

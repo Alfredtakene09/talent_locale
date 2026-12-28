@@ -6,7 +6,7 @@ Android est la seule plateforme visée pour l'instant.
 
 ## Lancer
 
-L'app utilise le projet Firebase `talent-local-3ea09`, décrit dans `lib/firebase_options.dart` : connexions par e-mail et par Google, Firestore et Storage (qui exige le forfait Blaze).
+L'app utilise le projet Firebase `talent-local-3ea09`, décrit dans `lib/firebase_options.dart` : connexions par e-mail et par Google, et Firestore. Les photos sont aussi dans Firestore, car Storage exige une carte bancaire.
 
 ```powershell
 flutter pub get
@@ -36,7 +36,7 @@ flutter test
 flutter analyze
 ```
 
-Règles de sécurité Firestore et Storage, sur des émulateurs locaux (Node et Java 21 requis ; celui d'Android Studio convient) :
+Règles de sécurité Firestore, sur un émulateur local (Node et Java 21 requis ; celui d'Android Studio convient) :
 
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
@@ -53,7 +53,7 @@ Les ports de l'essai local sont les mêmes : arrêtez-le avant.
 Remplace les règles en place dans le projet indiqué :
 
 ```powershell
-firestore-tests\node_modules\.bin\firebase deploy --only "firestore,storage" --project talent-local-3ea09
+firestore-tests\node_modules\.bin\firebase deploy --only firestore --project talent-local-3ea09
 ```
 
 ## Icône

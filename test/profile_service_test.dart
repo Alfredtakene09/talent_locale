@@ -45,7 +45,7 @@ void main() {
 
   test('activité interrompue : ni activité ni photo orpheline', () async {
     await app.profiles.saveProfile(sampleProfile('awa'));
-    app.photos.failOn = (path) => path.endsWith('-1.jpg');
+    app.photos.failOn = (path) => path.endsWith('-1');
     Future<void> publish() => app.profiles.addPost('awa',
         id: 'p1', text: 'Collection', photos: [onePixel, onePixel]);
     await expectLater(publish(), throwsA(isA<FirebaseException>()));

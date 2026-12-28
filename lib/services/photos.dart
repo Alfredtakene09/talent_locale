@@ -1,28 +1,29 @@
-import 'dart:typed_data';
+import 'dart:async';
+import 'dart:ui' as ui;
 
-import 'package:cached_network_image/cached_network_image.dart';
-import 'package:firebase_storage/firebase_storage.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:talents_local/services/photo_metadata.dart';
 
-/// Même limite que storage.rules.
-const maxPhotoBytes = 5 * 1024 * 1024;
+/// Même limite que firestore.rules : un document Firestore fait 1 Mo au plus.
+const maxPhotoBytes = 700 * 1024;
 
-/// Choix, envoi et affichage des photos.
+const _timeout = Duration(seconds: 30);
+
+/// Choix, envoi et affichage des photos, rangées dans Firestore.
+// shortcut: 1 Go et 10 Go de téléchargement par mois gratuits, passer à Storage
+// au-delà de quelques milliers de photos
 class Photos {
-  final FirebaseStorage _storage;
-  final String _host;
+  final FirebaseFirestore _firestore;
 
-  Photos({
-    FirebaseStorage? storage,
-    String host = 'https://firebasestorage.googleapis.com',
-  })  : _storage = storage ?? FirebaseStorage.instance,
-        _host = host;
+  Photos({FirebaseFirestore? firestore})
+      : _firestore = firestore ?? FirebaseFirestore.instance;
 
   /// Photos choisies dans le téléphone, déjà réduites.
   Future<List<Uint8List>> pick(int limit) async {
-    const side = 1600.0, quality = 80;
+    const side = 1080.0, quality = 60;
     final picker = ImagePicker();
     final List<XFile> files;
     if (limit == 1) {
@@ -47,38 +48,84 @@ class Photos {
         .map((file) async => withoutMetadata(await file.readAsBytes())));
   }
 
-  Future<void> upload(String path, Uint8List bytes) async {
-    final task = _storage
-        .ref(path)
-        .putData(bytes, SettableMetadata(contentType: 'image/jpeg'));
-    await task.timeout(const Duration(seconds: 90), onTimeout: () {
-      task.cancel();
-      throw FirebaseException(plugin: 'firebase_storage', code: 'timeout');
-    });
-  }
+  // Une transaction échoue hors ligne, alors qu'une écriture simple attendrait
+  // puis partirait plus tard.
+  Future<void> upload(String path, Uint8List bytes) =>
+      _firestore.runTransaction((transaction) async {
+        transaction.set(_firestore.doc(path), {
+          'bytes': Blob(bytes),
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+      }).timeout(const Duration(seconds: 90));
 
-  Future<void> delete(String path) async {
-    try {
-      await _storage.ref(path).delete();
-    } on FirebaseException catch (e) {
-      if (e.code != 'object-not-found') rethrow;
-    }
-  }
+  Future<void> delete(String path) =>
+      _firestore.doc(path).delete().timeout(_timeout);
 
   Future<void> deleteAll(String uid) async {
-    final files = await _storage.ref('profiles/$uid').listAll();
-    for (final file in files.items) {
-      await delete(file.fullPath);
+    final photos = _firestore.collection('profiles/$uid/photos').limit(10);
+    while (true) {
+      // Par petits lots : lire la liste télécharge aussi les images.
+      final batch = await photos
+          .get(const GetOptions(source: Source.server))
+          .timeout(_timeout);
+      if (batch.docs.isEmpty) return;
+      for (final photo in batch.docs) {
+        await delete(photo.reference.path);
+      }
     }
   }
 
   /// [width] : largeur de décodage, pour ménager la mémoire du téléphone.
   ImageProvider image(String path, {int? width}) => ResizeImage.resizeIfNeeded(
-        width,
-        null,
-        CachedNetworkImageProvider(
-          '$_host/v0/b/${_storage.bucket}/o/${Uri.encodeComponent(path)}'
-          '?alt=media',
-        ),
+      width, null, _FirestoreImage(_firestore.doc(path)));
+}
+
+/// Une photo ne change jamais : la copie gardée par Firestore sur le téléphone
+/// suffit, sans réseau ni lecture facturée.
+class _FirestoreImage extends ImageProvider<_FirestoreImage> {
+  const _FirestoreImage(this.doc);
+  final DocumentReference<Map<String, dynamic>> doc;
+
+  @override
+  Future<_FirestoreImage> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture(this);
+
+  @override
+  ImageStreamCompleter loadImage(
+          _FirestoreImage key, ImageDecoderCallback decode) =>
+      MultiFrameImageStreamCompleter(
+        codec: _load(decode),
+        scale: 1,
+        debugLabel: doc.path,
       );
+
+  Future<ui.Codec> _load(ImageDecoderCallback decode) async {
+    try {
+      final photo = await _read(Source.cache) ?? await _read(Source.server);
+      if (photo == null) throw StateError('Photo absente : ${doc.path}');
+      return await decode(await ui.ImmutableBuffer.fromUint8List(photo));
+    } catch (_) {
+      // Sinon l'échec resterait en mémoire et la photo ne reviendrait pas.
+      scheduleMicrotask(() => PaintingBinding.instance.imageCache.evict(this));
+      rethrow;
+    }
+  }
+
+  Future<Uint8List?> _read(Source source) async {
+    try {
+      final photo = await doc.get(GetOptions(source: source)).timeout(_timeout);
+      return (photo.data()?['bytes'] as Blob?)?.bytes;
+    } on FirebaseException {
+      // Pas encore sur le téléphone.
+      if (source == Source.cache) return null;
+      rethrow;
+    }
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is _FirestoreImage && other.doc == doc;
+
+  @override
+  int get hashCode => doc.hashCode;
 }
