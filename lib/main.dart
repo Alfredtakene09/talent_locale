@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -19,11 +21,16 @@ import 'package:url_launcher/url_launcher.dart';
 /// Ouvre un lien dans une autre app ; false si aucune ne convient.
 typedef OpenLink = Future<bool> Function(Uri uri);
 
-/// Propose un texte aux autres apps du téléphone.
-typedef ShareText = Future<void> Function(String text);
+/// Propose un texte, et une image PNG, aux autres apps du téléphone.
+typedef ShareText = Future<void> Function(String text, {Uint8List? image});
 
-Future<void> _shareText(String text) =>
-    SharePlus.instance.share(ShareParams(text: text));
+Future<void> _shareText(String text, {Uint8List? image}) =>
+    SharePlus.instance.share(ShareParams(
+      text: text,
+      files:
+          image == null ? null : [XFile.fromData(image, mimeType: 'image/png')],
+      fileNameOverrides: image == null ? null : ['talents-locaux.png'],
+    ));
 
 Future<bool> _openLink(Uri uri) =>
     launchUrl(uri, mode: LaunchMode.externalApplication);

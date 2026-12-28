@@ -221,3 +221,43 @@ class TalentName extends StatelessWidget {
     );
   }
 }
+
+String availabilityName(BuildContext context, Availability availability) =>
+    switch (availability) {
+      Availability.available => context.tr('Disponible'),
+      Availability.busy => context.tr('Occupé'),
+      Availability.away => context.tr('En congé'),
+    };
+
+/// Point de couleur et texte : la couleur seule ne suffit pas.
+class AvailabilityLabel extends StatelessWidget {
+  const AvailabilityLabel(this.availability, {super.key, this.color});
+  final Availability availability;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.circle,
+              size: 10,
+              color: switch (availability) {
+                Availability.available => const Color(0xFF2E9E4F),
+                Availability.busy => const Color(0xFFE08A00),
+                Availability.away => const Color(0xFF8A8A8A),
+              }),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              availabilityName(context, availability),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context)
+                  .textTheme
+                  .labelMedium
+                  ?.copyWith(color: color),
+            ),
+          ),
+        ],
+      );
+}

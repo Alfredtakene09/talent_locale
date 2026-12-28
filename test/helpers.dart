@@ -90,6 +90,7 @@ class TestApp {
   final photos = FakePhotos();
   final opened = <Uri>[];
   final shared = <String>[];
+  final sharedImages = <Uint8List>[];
   bool canOpen = true;
   String phoneCountry = 'TD';
   String? googleToken = 'jeton';
@@ -112,7 +113,10 @@ class TestApp {
       moderation: moderation,
       language: Language(prefs),
       zone: Zone(prefs, phoneCountry),
-      shareText: (text) async => shared.add(text),
+      shareText: (text, {image}) async {
+        shared.add(text);
+        if (image != null) sharedImages.add(image);
+      },
       auth: AuthService(
         auth: auth ?? MockFirebaseAuth(),
         googleIdToken: () async => googleToken,

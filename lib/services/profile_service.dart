@@ -239,6 +239,13 @@ class ProfileService {
         transaction.update(doc, {'visible': visible});
       }).timeout(_timeout);
 
+  Future<void> setAvailability(String uid, Availability availability) =>
+      _firestore.runTransaction((transaction) async {
+        final doc = _doc(uid);
+        await transaction.get(doc);
+        transaction.update(doc, {'availability': availability.name});
+      }).timeout(_timeout);
+
   /// Publie une activité. Relancer avec le même [id] ne la publie pas deux
   /// fois, même si la réponse de la première tentative s'est perdue.
   Future<void> addPost(

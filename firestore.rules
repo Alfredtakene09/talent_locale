@@ -219,7 +219,7 @@ service cloud.firestore {
           && data.keys().hasOnly(['name', 'headline', 'category', 'province',
               'country', 'city', 'bio', 'visible', 'createdAt', 'updatedAt',
               'photoPath', 'whatsapp', 'phone', 'email', 'ratingCount',
-              'ratingSum', 'verified', 'featuredAt'])
+              'ratingSum', 'verified', 'featuredAt', 'availability'])
           && isText(data.name, 2, 50)
           && isText(data.headline, 2, 60)
           && data.category in categories()
@@ -233,6 +233,8 @@ service cloud.firestore {
           && isText(data.bio, 10, 1000)
           && data.visible is bool
           && (!('photoPath' in data) || isPhoto(data.photoPath, uid))
+          && (!('availability' in data)
+              || data.availability in ['available', 'busy', 'away'])
           && data.keys().hasAny(['whatsapp', 'phone', 'email'])
           && (!('whatsapp' in data) || isPhone(data.whatsapp))
           && (!('phone' in data) || isPhone(data.phone))

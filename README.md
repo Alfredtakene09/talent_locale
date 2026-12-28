@@ -66,6 +66,10 @@ Pour publier, il faut une adresse confirmée et les règles acceptées (`account
 
 Le même menu donne le badge « Vérifié » (`verified`), que le talent perd en changeant de nom, et choisit le talent de la semaine (`featuredAt`), affiché sept jours.
 
+## Partager une fiche
+
+Le lien `https://talent-local-3ea09.web.app/t/<uid>` ouvre `site/fiche.html`, qui lit la fiche publique dans Firestore. Une fiche masquée ou supprimée affiche « Cette fiche n'est pas disponible ». La carte avec QR code (`lib/screens/talent_card_screen.dart`) mène au même lien : changer de domaine rendrait inutiles les cartes déjà imprimées.
+
 ## Sauvegarder la base
 
 ```powershell

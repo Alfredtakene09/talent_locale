@@ -522,3 +522,11 @@ test('badge et vedette : donnés par la seule administration', async () => {
   await assertSucceeds(updateDoc(mine, { name: 'Autre nom', verified: deleteField() }));
   await assertSucceeds(updateDoc(awa(admin()), { featuredAt: deleteField() }));
 });
+
+test('disponibilité : trois choix, par le talent seul', async () => {
+  await save(profile());
+  await assertSucceeds(updateDoc(awa(as('awa')), { availability: 'busy' }));
+  await assertFails(updateDoc(awa(as('awa')), { availability: 'peut-être' }));
+  await assertFails(updateDoc(awa(as('ben')), { availability: 'away' }));
+  await assertFails(updateDoc(awa(admin()), { availability: 'away' }));
+});

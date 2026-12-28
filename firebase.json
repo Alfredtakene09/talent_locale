@@ -1,6 +1,12 @@
 {
   "hosting": {
-    "public": "site"
+    "public": "site",
+    "rewrites": [
+      {
+        "source": "/t/*",
+        "destination": "/fiche.html"
+      }
+    ]
   },
   "firestore": {
     "rules": "firestore.rules",

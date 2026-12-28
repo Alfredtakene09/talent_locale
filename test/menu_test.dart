@@ -125,10 +125,14 @@ void main() {
     await tester.tap(find.text('Awa M.'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Partager cette fiche'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Envoyer le lien'));
+    await tester.pumpAndSettle();
     expect(
         app.shared.single,
         "Awa M., Couturière (N'Djamena, Tchad)\nWhatsApp : +23566000000\n"
-        'Trouvé sur Talents Locaux');
+        'Trouvé sur Talents Locaux\n'
+        'https://talent-local-3ea09.web.app/t/awa');
 
     await tester.tap(find.byTooltip('Signaler cette fiche'));
     await tester.pumpAndSettle();

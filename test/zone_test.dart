@@ -77,12 +77,17 @@ void main() {
     await addSamples();
     await app.pump(tester);
     await chooseCountry(tester, 'Tchad', '', 'Monde entier');
+    // L'ordre de la rangée dépend de l'heure d'inscription.
+    await tester.ensureVisible(find.text('Léa P.').first);
+    await tester.pumpAndSettle();
     await tester.tap(find
         .descendant(
             of: find.ancestor(
                 of: find.text('Léa P.').first, matching: find.byType(Card)),
             matching: find.byTooltip('Ajouter aux favoris'))
         .first);
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 2000));
     await tester.pumpAndSettle();
     await chooseCountry(tester, 'Monde entier', 'tchad', 'Tchad');
     await tester.tap(find.byTooltip('Menu').hitTestable());

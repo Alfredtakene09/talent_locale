@@ -51,6 +51,9 @@ const reportReasons = [
   'Autre raison',
 ];
 
+/// Même liste dans firestore.rules.
+enum Availability { available, busy, away }
+
 class Profile {
   final String uid;
   final String name;
@@ -77,6 +80,9 @@ class Profile {
 
   /// Choisi comme talent de la semaine à cette date.
   final DateTime? featuredAt;
+
+  /// null : le talent n'a rien indiqué.
+  final Availability? availability;
   final DateTime? createdAt;
   final DateTime updatedAt;
 
@@ -98,6 +104,7 @@ class Profile {
     this.ratingSum = 0,
     this.verified = false,
     this.featuredAt,
+    this.availability,
     this.createdAt,
     required this.updatedAt,
   });
@@ -121,6 +128,7 @@ class Profile {
         ratingSum: map['ratingSum'] ?? 0,
         verified: map['verified'] ?? false,
         featuredAt: (map['featuredAt'] as Timestamp?)?.toDate(),
+        availability: Availability.values.asNameMap()[map['availability']],
         createdAt: (map['createdAt'] as Timestamp?)?.toDate(),
         // null tant que le serveur n'a pas fixé la date
         updatedAt: (map['updatedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),

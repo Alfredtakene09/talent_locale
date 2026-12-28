@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Des coordonnées personnelles : pas dans les moteurs de recherche. -->
+<meta name="robots" content="noindex">
+<title>Talents Locaux</title>
+<meta property="og:title" content="Talents Locaux">
+<meta property="og:description" content="Un talent à découvrir et à contacter directement.">
+<meta property="og:image" content="https://talent-local-3ea09.web.app/logo.png">
+<link rel="icon" href="/logo.png">
+<style>
+  :root { color-scheme: light dark; --page: #f6fbf3; --text: #181d18; --soft: #566056; --brand: #166534; --card: #fff; }
+  @media (prefers-color-scheme: dark) { :root { --page: #101510; --text: #e0e4dc; --soft: #a5aea3; --brand: #86d993; --card: #262b26; } }
+  * { box-sizing: border-box; }
+  body { font: 17px/1.5 system-ui, sans-serif; margin: 0; background: var(--page); color: var(--text); }
+  header { background: #166534; color: #fff; padding: 1rem 1rem 5rem; display: flex; gap: .6rem; align-items: center; justify-content: center; font-weight: 700; }
+  header img { width: 36px; height: 36px; }
+  main { max-width: 32rem; margin: -4rem auto 0; padding: 0 1rem 2rem; text-align: center; }
+  #photo { width: 128px; height: 128px; border-radius: 50%; border: 4px solid var(--page); background: #d4ede4; color: #1f4f45; margin: 0 auto; display: flex; align-items: center; justify-content: center; font-size: 2.6rem; font-weight: 600; overflow: hidden; }
+  #photo img { width: 100%; height: 100%; object-fit: cover; }
+  h1 { font-size: 1.6rem; line-height: 1.25; margin: .6rem 0 .2rem; overflow-wrap: anywhere; }
+  p { margin: .2rem 0; overflow-wrap: anywhere; }
+  .soft { color: var(--soft); }
+  .badge { color: var(--brand); font-weight: 600; }
+  #contacts { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; margin: 1.2rem 0; }
+  #contacts a { padding: .7rem 1.2rem; border-radius: 12px; border: 1px solid var(--soft); color: var(--brand); text-decoration: none; font-weight: 600; }
+  #contacts a.main { background: #0b7a5b; border-color: #0b7a5b; color: #fff; }
+  #bio { background: var(--card); border-radius: 16px; padding: 1rem; text-align: start; white-space: pre-line; }
+  footer { margin-top: 2rem; font-size: .9rem; }
+  footer a { color: var(--brand); }
+</style>
+<header><img src="/logo.png" alt=""> TALENTS LOCAUX</header>
+<main>
+  <div id="photo"></div>
+  <h1 id="name" dir="auto"></h1>
+  <div id="details" aria-live="polite"><p class="soft">…</p></div>
+  <div id="contacts"></div>
+  <p id="bio" dir="auto" hidden></p>
+  <footer><p id="warning" class="soft"></p><p><a id="privacy"></a></p></footer>
+</main>
+<script>
+const texts = {
+  fr: { missing: 'Cette fiche n’est pas disponible.', failed: 'Impossible de charger la fiche. Vérifiez votre connexion, puis réessayez.', verified: 'Vérifié par Fredev', call: 'Appeler', mail: 'E-mail', hello: 'Bonjour, je vous ai trouvé sur Talents Locaux.', available: 'Disponible', busy: 'Occupé', away: 'En congé', reviews: 'avis', warning: 'Ne payez pas à l’avance une personne que vous ne connaissez pas.', privacy: 'Confidentialité', page: '/confidentialite.html' },
+  ar: { missing: 'هذا الملف غير متاح.', failed: 'تعذر تحميل الملف. تحقق من الاتصال ثم أعد المحاولة.', verified: 'موثّق من Fredev', call: 'اتصال', mail: 'البريد الإلكتروني', hello: 'السلام عليكم، وجدتك على Talents Locaux.', available: 'متاح', busy: 'مشغول', away: 'في إجازة', reviews: 'آراء', warning: 'لا تدفع مسبقا لشخص لا تعرفه.', privacy: 'الخصوصية', page: '/confidentialite-ar.html' },
+  en: { missing: 'This profile is not available.', failed: 'Could not load the profile. Check your connection, then try again.', verified: 'Verified by Fredev', call: 'Call', mail: 'Email', hello: 'Hello, I found you on Talents Locaux.', available: 'Available', busy: 'Busy', away: 'Away', reviews: 'reviews', warning: 'Do not pay in advance someone you do not know.', privacy: 'Privacy', page: '/confidentialite-en.html' },
+};
+const lang = (navigator.languages || []).map((l) => l.slice(0, 2)).find((l) => texts[l]) || 'fr';
+const t = texts[lang];
+document.documentElement.lang = lang;
+document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+const $ = (id) => document.getElementById(id);
+$('warning').textContent = t.warning;
+$('privacy').textContent = t.privacy;
+$('privacy').href = t.page;
+
+const base = 'https://firestore.googleapis.com/v1/projects/talent-local-3ea09/databases/(default)/documents/';
+// Toujours textContent : ces textes sont écrits par les talents.
+const line = (text, className) => {
+  const p = document.createElement('p');
+  p.textContent = text;
+  p.className = className || '';
+  p.dir = 'auto';
+  $('details').append(p);
+};
+const only = (text) => { $('details').replaceChildren(); $('photo').hidden = true; $('photo').style.display = 'none'; $('warning').textContent = ''; $('details').style.paddingTop = '6rem'; line(text); };
+const contact = (label, href, main) => {
+  const a = document.createElement('a');
+  a.textContent = label;
+  a.href = href;
+  if (main) a.className = 'main';
+  $('contacts').append(a);
+};
+
+(async () => {
+  const uid = location.pathname.split('/')[2] || '';
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid)) return only(t.missing);
+  let answer;
+  try {
+    answer = await fetch(base + 'profiles/' + uid);
+  } catch (e) {
+    return only(t.failed);
+  }
+  // Masquée : 403. Supprimée : 404.
+  if (answer.status === 403 || answer.status === 404) return only(t.missing);
+  if (!answer.ok) return only(t.failed);
+  const fields = (await answer.json()).fields || {};
+  const get = (key) => (fields[key] ? Object.values(fields[key])[0] : undefined);
+  const name = get('name') || '';
+  document.title = name + ' · Talents Locaux';
+  $('name').textContent = name;
+  $('details').replaceChildren();
+  if (get('verified')) line('✔ ' + t.verified, 'badge');
+  line(get('headline') || '');
+  let country = get('country') || 'TD';
+  try { country = new Intl.DisplayNames([lang], { type: 'region' }).of(country); } catch (e) { /* vieux navigateur */ }
+  line([...new Set([get('city'), get('province'), country].filter(Boolean))].join(', '), 'soft');
+  const count = Number(get('ratingCount') || 0);
+  if (count > 0) line('★ ' + (Number(get('ratingSum')) / count).toLocaleString(lang, { maximumFractionDigits: 1 }) + ' (' + count + ' ' + t.reviews + ')');
+  const availability = get('availability');
+  if (['available', 'busy', 'away'].includes(availability)) line({ available: '🟢 ', busy: '🟠 ', away: '⚪ ' }[availability] + t[availability]);
+  if (get('whatsapp')) contact('WhatsApp', 'https://wa.me/' + get('whatsapp').replace(/\D/g, '') + '?text=' + encodeURIComponent(t.hello), true);
+  if (get('phone')) contact(t.call, 'tel:' + get('phone'));
+  if (get('email')) contact(t.mail, 'mailto:' + encodeURIComponent(get('email')).replace('%40', '@'));
+  $('bio').textContent = get('bio') || '';
+  $('bio').hidden = false;
+  $('photo').textContent = name.split(' ').map((w) => (w.match(/\p{L}/u) || [''])[0]).join('').slice(0, 2).toUpperCase();
+  const path = get('photoPath');
+  if (!path) return;
+  try {
+    const photo = await (await fetch(base + path)).json();
+    const img = new Image();
+    img.alt = '';
+    // Base64 de Firestore, dont le type d'image est reconnu par le navigateur.
+    img.src = 'data:image/jpeg;base64,' + photo.fields.bytes.bytesValue;
+    await img.decode();
+    $('photo').replaceChildren(img);
+  } catch (e) { /* les initiales restent */ }
+})();
+</script>
+</html>

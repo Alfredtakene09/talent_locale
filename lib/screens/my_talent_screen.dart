@@ -129,6 +129,12 @@ class _MyProfileState extends State<_MyProfile> {
     );
   }
 
+  Future<void> _setAvailability(Availability availability) async {
+    final done = context.tr('Disponibilité mise à jour.');
+    if (!await readyToPublish(context)) return;
+    await _run(() => _service.setAvailability(widget.uid, availability), done);
+  }
+
   Future<void> _deletePost(Post post) async {
     final done = context.tr('Activité supprimée.');
     if (await confirm(context, context.tr('Supprimer cette activité ?'),
@@ -250,6 +256,19 @@ class _MyProfileState extends State<_MyProfile> {
           onDeletePost: _deletePost,
           actions: [
             const SizedBox(height: 16),
+            Text(context.tr('Votre disponibilité'),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 4),
+            Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
+              for (final availability in Availability.values)
+                ChoiceChip(
+                  label: Text(availabilityName(context, availability)),
+                  selected: profile.availability == availability,
+                  onSelected: (_) => _setAvailability(availability),
+                ),
+            ]),
+            const SizedBox(height: 16),
             FilledButton.icon(
               onPressed: () => _publish(CreatePostScreen(uid: widget.uid)),
               icon: const Icon(Icons.add),
@@ -264,7 +283,7 @@ class _MyProfileState extends State<_MyProfile> {
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
-              onPressed: () => shareProfile(context, profile),
+              onPressed: () => chooseShare(context, profile),
               icon: const Icon(Icons.share_outlined),
               label: Text(context.tr('Partager ma fiche')),
             ),

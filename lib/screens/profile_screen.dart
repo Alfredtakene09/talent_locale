@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:talents_local/language.dart';
@@ -7,6 +9,7 @@ import 'package:talents_local/models/post.dart';
 import 'package:talents_local/models/profile.dart';
 import 'package:talents_local/models/review.dart';
 import 'package:talents_local/models/moderation.dart';
+import 'package:talents_local/screens/talent_card_screen.dart';
 import 'package:talents_local/services/auth_service.dart';
 import 'package:talents_local/services/favorites.dart';
 import 'package:talents_local/services/moderation_service.dart';
@@ -69,7 +72,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             IconButton(
               tooltip: context.tr('Partager cette fiche'),
               icon: const Icon(Icons.share_outlined),
-              onPressed: () => shareProfile(context, profile),
+              onPressed: () => chooseShare(context, profile),
             ),
             IconButton(
               tooltip: context.tr('Signaler cette fiche'),
@@ -119,13 +122,56 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
 }
 
-Future<void> shareProfile(BuildContext context, Profile profile) async {
+/// Lien ou carte.
+Future<void> chooseShare(BuildContext context, Profile profile) async {
+  if (!profile.visible) {
+    showMessage(
+        context, context.tr('Affichez d\'abord votre fiche pour la partager.'));
+    return;
+  }
+  final card = await showModalBottomSheet<bool>(
+    context: context,
+    showDragHandle: true,
+    builder: (context) => SafeArea(
+      child: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            leading: const Icon(Icons.link),
+            title: Text(context.tr('Envoyer le lien')),
+            subtitle: Text(context.tr(
+                'La fiche s\'ouvre dans un navigateur, même sans l\'application.')),
+            onTap: () => Navigator.pop(context, false),
+          ),
+          ListTile(
+            leading: const Icon(Icons.qr_code_2),
+            title: Text(context.tr('Carte avec QR code')),
+            subtitle: Text(context.tr('Une image à envoyer ou à imprimer.')),
+            onTap: () => Navigator.pop(context, true),
+          ),
+        ]),
+      ),
+    ),
+  );
+  if (card == null || !context.mounted) return;
+  if (card) {
+    await Navigator.push(
+        context, MaterialPageRoute(builder: (_) => TalentCardScreen(profile)));
+  } else {
+    await shareProfile(context, profile);
+  }
+}
+
+Future<void> shareProfile(BuildContext context, Profile profile,
+    {Uint8List? image}) async {
   try {
-    await context.read<ShareText>()(shareText(
-        profile,
-        profile.placeIn(context.regionName(profile.country, profile.province),
-            context.countryName(profile.country)),
-        context.tr));
+    await context.read<ShareText>()(
+        shareText(
+            profile,
+            profile.placeIn(
+                context.regionName(profile.country, profile.province),
+                context.countryName(profile.country)),
+            context.tr),
+        image: image);
   } catch (e) {
     debugPrint('Partage impossible : $e');
     if (context.mounted) {
@@ -196,6 +242,11 @@ class _ProfileDetailsState extends State<ProfileDetails> {
               Text('${profile.headline} · ${context.placeOf(profile)}',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+              if (profile.availability case final availability?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Center(child: AvailabilityLabel(availability)),
+                ),
               if (profile.ratingCount > 0)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),

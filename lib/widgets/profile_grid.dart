@@ -63,6 +63,25 @@ class ProfileCard extends StatelessWidget {
                   alignment: AlignmentDirectional.topEnd,
                   child: FavoriteButton(profile, onPhoto: true),
                 ),
+                // « Disponible » se lit dans la fiche : ici, ce qui change la
+                // décision d'appeler.
+                if (profile.availability case final availability?
+                    when availability != Availability.available)
+                  Align(
+                    alignment: AlignmentDirectional.topStart,
+                    child: Container(
+                      margin:
+                          const EdgeInsetsDirectional.fromSTEB(6, 12, 52, 0),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: Colors.black54,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child:
+                          AvailabilityLabel(availability, color: Colors.white),
+                    ),
+                  ),
                 if (profile.ratingCount > 0)
                   Align(
                     alignment: AlignmentDirectional.bottomStart,

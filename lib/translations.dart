@@ -720,4 +720,34 @@ const translations = <String, (String, String)>{
     'منح شارة « موثّق »',
     'Give the “Verified” badge'
   ),
+
+  // Disponibilité et partage
+  'Disponible': ('متاح', 'Available'),
+  'Occupé': ('مشغول', 'Busy'),
+  'En congé': ('في إجازة', 'Away'),
+  'Votre disponibilité': ('حالة توفرك', 'Your availability'),
+  'Disponibilité mise à jour.': (
+    'تم تحديث حالة التوفر.',
+    'Availability updated.'
+  ),
+  'Affichez d\'abord votre fiche pour la partager.': (
+    'أظهر ملفك أولا لمشاركته.',
+    'Show your profile first to share it.'
+  ),
+  'Envoyer le lien': ('إرسال الرابط', 'Send the link'),
+  'La fiche s\'ouvre dans un navigateur, même sans l\'application.': (
+    'يُفتح الملف في المتصفح، حتى بدون التطبيق.',
+    'The profile opens in a browser, even without the app.'
+  ),
+  'Carte avec QR code': ('بطاقة مع رمز QR', 'Card with QR code'),
+  'Une image à envoyer ou à imprimer.': (
+    'صورة للإرسال أو للطباعة.',
+    'An image to send or print.'
+  ),
+  'Partager la carte': ('مشاركة البطاقة', 'Share the card'),
+  'QR code de la fiche': ('رمز QR للملف', 'Profile QR code'),
+  'Scannez pour voir ma fiche': (
+    'امسح الرمز لرؤية ملفي',
+    'Scan to see my profile'
+  ),
 };
