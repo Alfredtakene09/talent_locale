@@ -1,9 +1,11 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:talents_local/firebase_options.dart';
+import 'package:talents_local/language.dart';
 import 'package:talents_local/screens/home_shell.dart';
 import 'package:talents_local/services/auth_service.dart';
 import 'package:talents_local/services/favorites.dart';
@@ -28,11 +30,13 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: firebaseOptions);
   final photos = Photos();
+  final prefs = await SharedPreferences.getInstance();
   runApp(MyApp(
     auth: AuthService(),
     photos: photos,
     profiles: ProfileService(photos: photos),
-    favorites: Favorites(await SharedPreferences.getInstance()),
+    favorites: Favorites(prefs),
+    language: Language(prefs),
   ));
 }
 
@@ -43,6 +47,7 @@ class MyApp extends StatelessWidget {
     required this.photos,
     required this.profiles,
     required this.favorites,
+    required this.language,
     this.openLink = _openLink,
     this.shareText = _shareText,
   });
@@ -51,6 +56,7 @@ class MyApp extends StatelessWidget {
   final Photos photos;
   final ProfileService profiles;
   final Favorites favorites;
+  final Language language;
   final OpenLink openLink;
   final ShareText shareText;
 
@@ -62,16 +68,21 @@ class MyApp extends StatelessWidget {
         Provider.value(value: photos),
         Provider.value(value: profiles),
         ChangeNotifierProvider.value(value: favorites),
+        ChangeNotifierProvider.value(value: language),
         Provider.value(value: openLink),
         Provider.value(value: shareText),
       ],
-      child: MaterialApp(
-        title: 'Talents Locaux',
-        debugShowCheckedModeBanner: false,
-        theme: appTheme(Brightness.light),
-        darkTheme: appTheme(Brightness.dark),
-        home: const HomeShell(),
-      ),
+      child: Consumer<Language>(
+          builder: (_, language, child) => MaterialApp(
+                locale: language.locale,
+                supportedLocales: languages.keys.map(Locale.new),
+                localizationsDelegates: GlobalMaterialLocalizations.delegates,
+                title: 'Talents Locaux',
+                debugShowCheckedModeBanner: false,
+                theme: appTheme(Brightness.light),
+                darkTheme: appTheme(Brightness.dark),
+                home: const HomeShell(),
+              )),
     );
   }
 }

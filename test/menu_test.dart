@@ -54,7 +54,7 @@ void main() {
     await openMenu(tester);
     await tapMenu(tester, 'Aide et conseils');
     expect(find.text('Trouver un talent'), findsOneWidget);
-    await tester.pageBack();
+    await tester.tap(find.byTooltip('Retour'));
     await tester.pumpAndSettle();
     await openMenu(tester);
     await tapMenu(tester, 'À propos');

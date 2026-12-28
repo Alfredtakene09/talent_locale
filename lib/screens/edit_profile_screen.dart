@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:talents_local/language.dart';
 import 'package:talents_local/contact.dart';
 import 'package:talents_local/models/profile.dart';
 import 'package:talents_local/services/profile_service.dart';
@@ -60,13 +61,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   String? _phoneError(String? value) =>
       (value ?? '').trim().isNotEmpty && internationalNumber(value!) == null
-          ? 'Numéro invalide'
+          ? context.tr('Numéro invalide')
           : null;
 
   Future<void> _submit() async {
     if (_busy) return;
     if (!_formKey.currentState!.validate()) {
-      showMessage(context, 'Vérifiez les champs signalés en rouge.');
+      showMessage(
+          context, context.tr('Vérifiez les champs signalés en rouge.'));
       return;
     }
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
@@ -94,8 +96,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       if (!photoSent && mounted) {
         showMessage(
             context,
-            'Fiche enregistrée, mais la photo n\'a pas pu être envoyée. '
-            'Réessayez plus tard avec « Modifier ma fiche ».');
+            context.tr(
+                'Fiche enregistrée, mais la photo n\'a pas pu être envoyée. '
+                'Réessayez plus tard avec « Modifier ma fiche ».'));
       }
       if (mounted && ModalRoute.of(context)!.isCurrent) Navigator.pop(context);
     } catch (e) {
@@ -105,8 +108,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         final code = e is FirebaseException ? ' (${e.code})' : '';
         showMessage(
             context,
-            'Fiche non enregistrée$code. '
-            'Vérifiez votre connexion, puis réessayez.');
+            context.tr(
+                'Fiche non enregistrée{}. '
+                'Vérifiez votre connexion, puis réessayez.',
+                [code]));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -117,7 +122,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Widget build(BuildContext context) {
     final hasPhoto = _newPhoto != null || _photoPath != null;
     return FormPage(
-      title: _old == null ? 'Créer ma fiche' : 'Modifier ma fiche',
+      title: _old == null
+          ? context.tr('Créer ma fiche')
+          : context.tr('Modifier ma fiche'),
       formKey: _formKey,
       children: [
         Center(
@@ -141,50 +148,56 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           TextButton.icon(
             onPressed: _busy ? null : _pickPhoto,
             icon: const Icon(Icons.photo_library_outlined),
-            label: Text(hasPhoto ? 'Changer la photo' : 'Ajouter une photo'),
+            label: Text(hasPhoto
+                ? context.tr('Changer la photo')
+                : context.tr('Ajouter une photo')),
           ),
           if (hasPhoto)
             TextButton(
               onPressed: _busy
                   ? null
                   : () => setState(() => _newPhoto = _photoPath = null),
-              child: const Text('Retirer'),
+              child: Text(context.tr('Retirer')),
             ),
         ]),
-        _field(_name, 'Nom affiché',
-            validator: textLength(2, 50),
+        _field(_name, context.tr('Nom affiché'),
+            validator: textLength(context, 2, 50),
             capitalization: TextCapitalization.words),
-        _field(_headline, 'Métier ou talent',
-            hint: 'Ex. Couturière, guitariste', validator: textLength(2, 60)),
-        _choice('Catégorie', talentCategories, _category,
+        _field(_headline, context.tr('Métier ou talent'),
+            hint: context.tr('Ex. Couturière, guitariste'),
+            validator: textLength(context, 2, 60)),
+        _choice(context.tr('Catégorie'), talentCategories, _category,
             (value) => _category = value),
-        _choice('Province', provinces, _province, (value) => _province = value),
-        _field(_city, 'Ville',
-            validator: textLength(2, 80),
+        _choice(context.tr('Province'), provinces, _province,
+            (value) => _province = value),
+        _field(_city, context.tr('Ville'),
+            validator: textLength(context, 2, 80),
             capitalization: TextCapitalization.words),
-        _field(_bio, 'Présentation',
-            hint: 'Ce que vous faites, votre expérience, vos tarifs…',
-            validator: textLength(10, 1000),
+        _field(_bio, context.tr('Présentation'),
+            hint:
+                context.tr('Ce que vous faites, votre expérience, vos tarifs…'),
+            validator: textLength(context, 10, 1000),
             maxLines: 5),
-        Text('Comment vous contacter ?',
+        Text(context.tr('Comment vous contacter ?'),
             style: Theme.of(context).textTheme.titleMedium),
-        const Text('Au moins un moyen de contact. Tout le monde pourra voir '
-            'ceux que vous indiquez ici.'),
+        Text(context
+            .tr('Au moins un moyen de contact. Tout le monde pourra voir '
+                'ceux que vous indiquez ici.')),
         _field(
           _whatsapp,
           'WhatsApp',
-          hint: 'Ex. 66 00 00 00',
+          hint: context.tr('Ex. 66 00 00 00'),
           keyboard: TextInputType.phone,
           validator: (value) =>
               [_whatsapp, _phone, _email].every((c) => c.text.trim().isEmpty)
-                  ? 'Indiquez au moins un moyen de contact'
+                  ? context.tr('Indiquez au moins un moyen de contact')
                   : _phoneError(value),
         ),
-        _field(_phone, 'Téléphone (appels)',
+        _field(_phone, context.tr('Téléphone (appels)'),
             keyboard: TextInputType.phone, validator: _phoneError),
         _field(
           _email,
-          'E-mail de contact',
+          context.tr('E-mail de contact'),
           keyboard: TextInputType.emailAddress,
           validator: (value) {
             final email = (value ?? '').trim();
@@ -193,11 +206,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     email.length <= 100 &&
                         RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)
                 ? null
-                : 'Adresse e-mail invalide';
+                : context.tr('Adresse e-mail invalide');
           },
         ),
         SubmitButton(
-          label: _old == null ? 'Publier ma fiche' : 'Enregistrer',
+          label: _old == null
+              ? context.tr('Publier ma fiche')
+              : context.tr('Enregistrer'),
           busy: _busy,
           onPressed: _submit,
         ),
@@ -220,6 +235,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             labelText: label, hintText: hint, alignLabelWithHint: true),
         maxLines: maxLines,
         keyboardType: keyboard,
+        // Numéros et adresses se lisent de gauche à droite, même en arabe.
+        textDirection: keyboard == null ? null : TextDirection.ltr,
         textCapitalization: capitalization,
         validator: validator,
       );
@@ -232,9 +249,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         decoration: InputDecoration(labelText: label),
         items: [
           for (final option in options)
-            DropdownMenuItem(value: option, child: Text(option)),
+            DropdownMenuItem(value: option, child: Text(context.tr(option))),
         ],
         onChanged: onChanged,
-        validator: (value) => value == null ? 'Choix requis' : null,
+        validator: (value) => value == null ? context.tr('Choix requis') : null,
       );
 }

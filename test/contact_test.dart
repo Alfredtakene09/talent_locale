@@ -23,7 +23,8 @@ void main() {
   });
 
   test('liens de contact', () {
-    final whatsapp = whatsappLink('+23566000000');
+    final whatsapp = whatsappLink(
+        '+23566000000', 'Bonjour, je vous ai trouvé sur Talents Locaux.');
     expect(whatsapp.host, 'wa.me');
     expect(whatsapp.path, '/23566000000');
     expect(whatsapp.queryParameters['text'], contains('Talents Locaux'));

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:talents_local/language.dart';
 import 'package:talents_local/screens/directory_screen.dart';
 import 'package:talents_local/screens/my_talent_screen.dart';
 import 'package:talents_local/widgets/app_menu.dart';
@@ -41,16 +42,16 @@ class _HomeShellState extends State<HomeShell> {
           bottomNavigationBar: NavigationBar(
             selectedIndex: _index,
             onDestinationSelected: _openTab,
-            destinations: const [
+            destinations: [
               NavigationDestination(
                 icon: Icon(Icons.home_outlined),
                 selectedIcon: Icon(Icons.home),
-                label: 'Accueil',
+                label: context.tr('Accueil'),
               ),
               NavigationDestination(
                 icon: Icon(Icons.star_outline),
                 selectedIcon: Icon(Icons.star),
-                label: 'Mon talent',
+                label: context.tr('Mon talent'),
               ),
             ],
           ),

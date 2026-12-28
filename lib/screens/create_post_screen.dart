@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:talents_local/language.dart';
 import 'package:talents_local/models/post.dart';
 import 'package:talents_local/services/profile_service.dart';
 import 'package:talents_local/video_link.dart';
@@ -60,8 +61,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     } catch (e) {
       debugPrint('Activité non publiée : $e');
       if (mounted) {
-        showMessage(context,
-            'Activité non publiée. Vérifiez votre connexion, puis réessayez.');
+        showMessage(
+            context,
+            context.tr(
+                'Activité non publiée. Vérifiez votre connexion, puis réessayez.'));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -71,30 +74,30 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   @override
   Widget build(BuildContext context) {
     return FormPage(
-      title: 'Publier une activité',
+      title: context.tr('Publier une activité'),
       formKey: _formKey,
       children: [
         TextFormField(
           controller: _text,
-          decoration: const InputDecoration(
-            labelText: 'Votre activité',
-            hintText: 'Nouvelle création, événement, réalisation…',
+          decoration: InputDecoration(
+            labelText: context.tr('Votre activité'),
+            hintText: context.tr('Nouvelle création, événement, réalisation…'),
             alignLabelWithHint: true,
           ),
           maxLines: 5,
           textCapitalization: TextCapitalization.sentences,
-          validator: textLength(3, 1000),
+          validator: textLength(context, 3, 1000),
         ),
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final (index, photo) in _photos.indexed)
-            Stack(alignment: Alignment.topRight, children: [
+            Stack(alignment: AlignmentDirectional.topEnd, children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
                 child: Image.memory(photo,
                     width: 96, height: 96, cacheWidth: 288, fit: BoxFit.cover),
               ),
               IconButton.filledTonal(
-                tooltip: 'Retirer la photo ${index + 1}',
+                tooltip: context.tr('Retirer la photo {}', [index + 1]),
                 icon: const Icon(Icons.close, size: 18),
                 onPressed: _busy
                     ? null
@@ -106,32 +109,35 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           OutlinedButton.icon(
             onPressed: _busy ? null : _addPhotos,
             icon: const Icon(Icons.add_photo_alternate_outlined),
-            label:
-                Text('Ajouter des photos (${_photos.length}/$maxPostPhotos)'),
+            label: Text(context.tr(
+                'Ajouter des photos ({}/{})', [_photos.length, maxPostPhotos])),
           ),
         TextFormField(
           controller: _video,
-          decoration: const InputDecoration(
-            labelText: 'Lien vidéo (facultatif)',
+          decoration: InputDecoration(
+            labelText: context.tr('Lien vidéo (facultatif)'),
             hintText: 'https://…',
-            helperText: 'YouTube, TikTok, Facebook ou Instagram',
+            helperText: context.tr('YouTube, TikTok, Facebook ou Instagram'),
             prefixIcon: Icon(Icons.play_circle_outline),
           ),
           keyboardType: TextInputType.url,
+          textDirection: TextDirection.ltr,
           validator: (value) {
             final url = (value ?? '').trim();
             return url.isEmpty || url.length <= 500 && videoSite(url) != null
                 ? null
-                : 'Collez un lien https de YouTube, TikTok, Facebook '
-                    'ou Instagram';
+                : context
+                    .tr('Collez un lien https de YouTube, TikTok, Facebook '
+                        'ou Instagram');
           },
         ),
         SubmitButton(
-          label: 'Publier',
+          label: context.tr('Publier'),
           busy: _busy,
           progress: _sent < _photos.length
-              ? 'Envoi de la photo ${_sent + 1} sur ${_photos.length}…'
-              : 'Publication…',
+              ? context.tr(
+                  'Envoi de la photo {} sur {}…', [_sent + 1, _photos.length])
+              : context.tr('Publication…'),
           onPressed: _submit,
         ),
       ],

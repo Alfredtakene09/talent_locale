@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:talents_local/language.dart';
 import 'package:talents_local/models/profile.dart';
 import 'package:talents_local/services/favorites.dart';
 import 'package:talents_local/services/profile_service.dart';
@@ -20,14 +21,14 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   Widget build(BuildContext context) {
     final favorites = context.watch<Favorites>();
     return Scaffold(
-      appBar: AppBar(title: const Text('Mes favoris')),
+      appBar: AppBar(title: Text(context.tr('Mes favoris'))),
       body: StreamBuilder<List<Profile>>(
         stream: _profiles,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return const EmptyState(
+            return EmptyState(
               icon: Icons.cloud_off_outlined,
-              text: 'Impossible de charger vos favoris.',
+              text: context.tr('Impossible de charger vos favoris.'),
             );
           }
           if (!snapshot.hasData) {
@@ -44,8 +45,10 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             return EmptyState(
               icon: Icons.favorite_border,
               text: favorites.count == 0
-                  ? 'Touchez le cœur d\'un talent pour le retrouver ici.'
-                  : 'Vos favoris ne sont plus visibles dans l\'annuaire.',
+                  ? context
+                      .tr('Touchez le cœur d\'un talent pour le retrouver ici.')
+                  : context.tr(
+                      'Vos favoris ne sont plus visibles dans l\'annuaire.'),
             );
           }
           return CustomScrollView(slivers: [

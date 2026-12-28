@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:talents_local/language.dart';
 import 'package:talents_local/models/post.dart';
 import 'package:talents_local/models/profile.dart';
 import 'package:talents_local/screens/auth_screen.dart';
@@ -46,22 +47,22 @@ class _Welcome extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-            leading: const MenuButton(), title: const Text('Mon talent')),
+            leading: const MenuButton(), title: Text(context.tr('Mon talent'))),
         body: SingleChildScrollView(
           child: EmptyState(
             icon: Icons.star_outline,
-            text: 'Faites connaître votre talent.\n\n'
+            text: context.tr('Faites connaître votre talent.\n\n'
                 'Créez votre fiche, publiez vos photos, vos vidéos et vos '
-                'activités. Les visiteurs vous contactent directement.',
+                'activités. Les visiteurs vous contactent directement.'),
             action: Column(children: [
               FilledButton(
                 onPressed: () => _open(context, signUp: true),
-                child: const Text('Promouvoir mon talent'),
+                child: Text(context.tr('Promouvoir mon talent')),
               ),
               const SizedBox(height: 8),
               TextButton(
                 onPressed: () => _open(context, signUp: false),
-                child: const Text('J\'ai déjà un compte'),
+                child: Text(context.tr('J\'ai déjà un compte')),
               ),
             ]),
           ),
@@ -91,34 +92,40 @@ class _MyProfileState extends State<_MyProfile> {
     } catch (e) {
       debugPrint('Action impossible : $e');
       if (mounted) {
-        showMessage(context,
-            'Action impossible. Vérifiez votre connexion, puis réessayez.');
+        showMessage(
+            context,
+            context.tr(
+                'Action impossible. Vérifiez votre connexion, puis réessayez.'));
       }
     }
   }
 
   Future<void> _toggleVisible(Profile profile) async {
+    final done = profile.visible
+        ? context.tr('Fiche masquée.')
+        : context.tr('Fiche de nouveau visible.');
     if (profile.visible &&
         !await confirm(
             context,
-            'Masquer votre fiche ?',
-            'Elle disparaîtra de l\'annuaire. Vous pourrez la réafficher à '
-                'tout moment.',
-            action: 'Masquer')) {
+            context.tr('Masquer votre fiche ?'),
+            context.tr(
+                'Elle disparaîtra de l\'annuaire. Vous pourrez la réafficher à '
+                'tout moment.'),
+            action: context.tr('Masquer'))) {
       return;
     }
     await _run(
       () => _service.setVisible(widget.uid, !profile.visible),
-      profile.visible ? 'Fiche masquée.' : 'Fiche de nouveau visible.',
+      done,
     );
   }
 
   Future<void> _deletePost(Post post) async {
-    if (await confirm(context, 'Supprimer cette activité ?',
-        'Ses photos seront supprimées aussi. C\'est définitif.',
-        action: 'Supprimer')) {
-      await _run(
-          () => _service.deletePost(widget.uid, post), 'Activité supprimée.');
+    final done = context.tr('Activité supprimée.');
+    if (await confirm(context, context.tr('Supprimer cette activité ?'),
+        context.tr('Ses photos seront supprimées aussi. C\'est définitif.'),
+        action: context.tr('Supprimer'))) {
+      await _run(() => _service.deletePost(widget.uid, post), done);
     }
   }
 
@@ -130,22 +137,22 @@ class _MyProfileState extends State<_MyProfile> {
           return Scaffold(
             appBar: AppBar(
               leading: const MenuButton(),
-              title: const Text('Mon talent'),
+              title: Text(context.tr('Mon talent')),
               actions: [
                 PopupMenuButton<VoidCallback>(
-                  tooltip: 'Compte',
+                  tooltip: context.tr('Compte'),
                   onSelected: (action) => action(),
                   itemBuilder: (_) => [
                     if (profile != null)
                       PopupMenuItem(
                         value: () => _toggleVisible(profile),
                         child: Text(profile.visible
-                            ? 'Masquer ma fiche'
-                            : 'Afficher ma fiche'),
+                            ? context.tr('Masquer ma fiche')
+                            : context.tr('Afficher ma fiche')),
                       ),
                     PopupMenuItem(
                       value: () => context.read<AuthService>().signOut(),
-                      child: const Text('Se déconnecter'),
+                      child: Text(context.tr('Se déconnecter')),
                     ),
                     PopupMenuItem(
                       value: () => showDialog<void>(
@@ -153,7 +160,7 @@ class _MyProfileState extends State<_MyProfile> {
                         barrierDismissible: false,
                         builder: (_) => _DeleteAccountDialog(widget.uid),
                       ),
-                      child: const Text('Supprimer mon compte'),
+                      child: Text(context.tr('Supprimer mon compte')),
                     ),
                   ],
                 ),
@@ -166,9 +173,9 @@ class _MyProfileState extends State<_MyProfile> {
 
   Widget _body(AsyncSnapshot<Profile?> snapshot) {
     if (snapshot.hasError) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.cloud_off_outlined,
-        text: 'Impossible de charger votre fiche.',
+        text: context.tr('Impossible de charger votre fiche.'),
       );
     }
     if (snapshot.connectionState == ConnectionState.waiting) {
@@ -178,11 +185,12 @@ class _MyProfileState extends State<_MyProfile> {
     if (profile == null) {
       return EmptyState(
         icon: Icons.badge_outlined,
-        text: 'Votre compte est prêt.\nCréez votre fiche pour apparaître dans '
-            'l\'annuaire.',
+        text: context.tr(
+            'Votre compte est prêt.\nCréez votre fiche pour apparaître dans '
+            'l\'annuaire.'),
         action: FilledButton(
           onPressed: () => _push(EditProfileScreen(uid: widget.uid)),
-          child: const Text('Créer ma fiche'),
+          child: Text(context.tr('Créer ma fiche')),
         ),
       );
     }
@@ -196,10 +204,10 @@ class _MyProfileState extends State<_MyProfile> {
             textColor: colors.onErrorContainer,
             iconColor: colors.onErrorContainer,
             leading: const Icon(Icons.visibility_off_outlined),
-            title: const Text('Votre fiche est masquée'),
+            title: Text(context.tr('Votre fiche est masquée')),
             trailing: TextButton(
               onPressed: () => _toggleVisible(profile),
-              child: const Text('Afficher'),
+              child: Text(context.tr('Afficher')),
             ),
           ),
         ProfileDetails(
@@ -210,20 +218,20 @@ class _MyProfileState extends State<_MyProfile> {
             FilledButton.icon(
               onPressed: () => _push(CreatePostScreen(uid: widget.uid)),
               icon: const Icon(Icons.add),
-              label: const Text('Publier une activité'),
+              label: Text(context.tr('Publier une activité')),
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: () =>
                   _push(EditProfileScreen(uid: widget.uid, profile: profile)),
               icon: const Icon(Icons.edit_outlined),
-              label: const Text('Modifier ma fiche'),
+              label: Text(context.tr('Modifier ma fiche')),
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: () => shareProfile(context, profile),
               icon: const Icon(Icons.share_outlined),
-              label: const Text('Partager ma fiche'),
+              label: Text(context.tr('Partager ma fiche')),
             ),
           ],
         ),
@@ -254,7 +262,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
 
   Future<void> _delete() async {
     if (!_google && _password.text.isEmpty) {
-      setState(() => _error = 'Mot de passe requis');
+      setState(() => _error = context.tr('Mot de passe requis'));
       return;
     }
     setState(() {
@@ -274,25 +282,30 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
       if (mounted) Navigator.pop(context);
       return;
     } on FirebaseAuthException catch (e) {
-      _error = authErrorMessage(e);
+      if (!mounted) return;
+      _error = context.tr(authErrorMessage(e));
     } catch (e) {
       debugPrint('Suppression incomplète : $e');
-      _error = 'Suppression incomplète. Réessayez.';
+      if (!mounted) return;
+      _error = context.tr('Suppression incomplète. Réessayez.');
     }
-    if (mounted) setState(() => _busy = false);
+    setState(() => _busy = false);
   }
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Supprimer mon compte ?'),
+        title: Text(context.tr('Supprimer mon compte ?')),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('Votre fiche, vos photos, vos activités et vos avis '
-                'seront supprimés définitivement.'),
+            Text(
+                context.tr('Votre fiche, vos photos, vos activités et vos avis '
+                    'seront supprimés définitivement.')),
             const SizedBox(height: 16),
             if (_google)
               Text(
-                _error ?? 'Google vous demandera de confirmer votre compte.',
+                _error ??
+                    context
+                        .tr('Google vous demandera de confirmer votre compte.'),
                 style: _error == null
                     ? null
                     : TextStyle(color: Theme.of(context).colorScheme.error),
@@ -303,18 +316,20 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
                 obscureText: true,
                 enabled: !_busy,
                 decoration: InputDecoration(
-                    labelText: 'Votre mot de passe', errorText: _error),
+                    labelText: context.tr('Votre mot de passe'),
+                    errorText: _error),
               ),
           ]),
         ),
         actions: [
           TextButton(
             onPressed: _busy ? null : () => Navigator.pop(context),
-            child: const Text('Annuler'),
+            child: Text(context.tr('Annuler')),
           ),
           FilledButton(
             onPressed: _busy ? null : _delete,
-            child: Text(_busy ? 'Suppression…' : 'Supprimer'),
+            child: Text(
+                _busy ? context.tr('Suppression…') : context.tr('Supprimer')),
           ),
         ],
       );

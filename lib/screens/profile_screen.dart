@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:talents_local/language.dart';
 import 'package:talents_local/contact.dart';
 import 'package:talents_local/main.dart';
 import 'package:talents_local/models/post.dart';
@@ -37,16 +37,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _page(BuildContext context, Profile profile) => Scaffold(
         appBar: AppBar(
-          title: Text(profile.name),
+          title: Text(profile.name, textDirection: directionOf(profile.name)),
           actions: [
             FavoriteButton(profile),
             IconButton(
-              tooltip: 'Partager cette fiche',
+              tooltip: context.tr('Partager cette fiche'),
               icon: const Icon(Icons.share_outlined),
               onPressed: () => shareProfile(context, profile),
             ),
             IconButton(
-              tooltip: 'Signaler cette fiche',
+              tooltip: context.tr('Signaler cette fiche'),
               icon: const Icon(Icons.flag_outlined),
               onPressed: () => reportContent(context, profile.uid),
             ),
@@ -61,11 +61,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
 Future<void> shareProfile(BuildContext context, Profile profile) async {
   try {
-    await context.read<ShareText>()(shareText(profile));
+    await context.read<ShareText>()(shareText(profile, context.tr));
   } catch (e) {
     debugPrint('Partage impossible : $e');
     if (context.mounted) {
-      showMessage(context, 'Partage impossible sur cet appareil.');
+      showMessage(context, context.tr('Partage impossible sur cet appareil.'));
     }
   }
 }
@@ -120,9 +120,11 @@ class _ProfileDetailsState extends State<ProfileDetails> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(profile.name,
+                  textDirection: directionOf(profile.name),
                   textAlign: TextAlign.center,
                   style: theme.textTheme.headlineSmall),
-              Text('${profile.headline} · ${profile.place}',
+              Text(
+                  '${profile.headline} · ${profile.placeIn(context.tr(profile.province))}',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
               if (profile.ratingCount > 0)
@@ -134,7 +136,7 @@ class _ProfileDetailsState extends State<ProfileDetails> {
               ContactButtons(profile),
               ...widget.actions,
               const SizedBox(height: 16),
-              Text(profile.bio),
+              Text(profile.bio, textDirection: directionOf(profile.bio)),
               StreamBuilder<List<Post>>(
                 stream: _posts,
                 builder: (context, snapshot) => _activities(snapshot),
@@ -149,9 +151,9 @@ class _ProfileDetailsState extends State<ProfileDetails> {
 
   Widget _activities(AsyncSnapshot<List<Post>> snapshot) {
     if (snapshot.hasError) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.symmetric(vertical: 24),
-        child: Text('Impossible de charger les activités.'),
+        child: Text(context.tr('Impossible de charger les activités.')),
       );
     }
     final posts = snapshot.data ?? [];
@@ -160,7 +162,7 @@ class _ProfileDetailsState extends State<ProfileDetails> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (photos.isNotEmpty) ...[
-          const SectionTitle('Photos'),
+          SectionTitle(context.tr('Photos')),
           SizedBox(
             height: 104,
             child: ListView.separated(
@@ -174,7 +176,7 @@ class _ProfileDetailsState extends State<ProfileDetails> {
             ),
           ),
         ],
-        if (posts.isNotEmpty) const SectionTitle('Activités'),
+        if (posts.isNotEmpty) SectionTitle(context.tr('Activités')),
         for (final post in posts)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -204,53 +206,28 @@ class ContactButtons extends StatelessWidget {
                   foregroundColor: Colors.white),
               icon: const Icon(Icons.chat_outlined),
               label: const Text('WhatsApp'),
-              onPressed: () => _open(context, whatsappLink(number), number),
+              onPressed: () => openLink(
+                  context,
+                  whatsappLink(
+                      number,
+                      context.tr(
+                          'Bonjour, je vous ai trouvé sur Talents Locaux.')),
+                  number),
             ),
           if (profile.phone case final number?)
             OutlinedButton.icon(
               icon: const Icon(Icons.call_outlined),
-              label: const Text('Appeler'),
-              onPressed: () => _open(context, callLink(number), number),
+              label: Text(context.tr('Appeler')),
+              onPressed: () => openLink(context, callLink(number), number),
             ),
           if (profile.email case final email?)
             OutlinedButton.icon(
               icon: const Icon(Icons.mail_outline),
-              label: const Text('E-mail'),
-              onPressed: () => _open(context, mailLink(email), email),
+              label: Text(context.tr('E-mail')),
+              onPressed: () => openLink(context, mailLink(email), email),
             ),
         ],
       );
-}
-
-/// Ouvre [uri] ; si aucune app ne convient, montre [value] à copier.
-Future<void> _open(BuildContext context, Uri uri, String value) async {
-  var opened = false;
-  try {
-    opened = await context.read<OpenLink>()(uri);
-  } on PlatformException catch (e) {
-    debugPrint('Lien non ouvert : ${e.code}');
-  }
-  if (opened || !context.mounted) return;
-  await showDialog<void>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: const Text('Aucune application ne peut ouvrir ce lien'),
-      content: SelectableText(value),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Fermer'),
-        ),
-        FilledButton(
-          onPressed: () {
-            Clipboard.setData(ClipboardData(text: value));
-            Navigator.pop(context);
-          },
-          child: const Text('Copier'),
-        ),
-      ],
-    ),
-  );
 }
 
 class _PostCard extends StatelessWidget {
@@ -283,18 +260,18 @@ class _PostCard extends StatelessWidget {
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-            child: Text(post.text),
+            child: Text(post.text, textDirection: directionOf(post.text)),
           ),
           if (site != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Align(
-                alignment: Alignment.centerLeft,
+                alignment: AlignmentDirectional.centerStart,
                 child: OutlinedButton.icon(
                   icon: const Icon(Icons.play_circle_outline),
-                  label: Text('Voir la vidéo sur $site'),
-                  onPressed: () =>
-                      _open(context, Uri.parse(post.videoUrl!), post.videoUrl!),
+                  label: Text(context.tr('Voir la vidéo sur {}', [site])),
+                  onPressed: () => openLink(
+                      context, Uri.parse(post.videoUrl!), post.videoUrl!),
                 ),
               ),
             ),
@@ -303,7 +280,7 @@ class _PostCard extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Text(
-                  'Publié ${shortDate(post.createdAt)}',
+                  context.tr('Publié {}', [shortDate(context, post.createdAt)]),
                   style: theme.textTheme.bodySmall
                       ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
@@ -311,7 +288,7 @@ class _PostCard extends StatelessWidget {
             ),
             if (onDelete != null)
               IconButton(
-                tooltip: 'Supprimer cette activité',
+                tooltip: context.tr('Supprimer cette activité'),
                 icon: const Icon(Icons.delete_outline),
                 onPressed: () => onDelete!(post),
               ),
@@ -336,7 +313,7 @@ class _PhotoTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
         button: true,
-        label: 'Agrandir la photo ${index + 1}',
+        label: context.tr('Agrandir la photo {}', [index + 1]),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(radius),
           child: Stack(fit: StackFit.expand, children: [
@@ -346,6 +323,7 @@ class _PhotoTile extends StatelessWidget {
                 color: Colors.black45,
                 child: Center(
                   child: Text('+$hidden',
+                      textDirection: TextDirection.ltr,
                       style:
                           const TextStyle(color: Colors.white, fontSize: 24)),
                 ),

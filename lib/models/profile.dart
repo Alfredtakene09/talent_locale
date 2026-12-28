@@ -111,9 +111,10 @@ class Profile {
   /// Trois notes moyennes d'office : un seul 5 ne dépasse pas vingt avis à 4,8.
   double get _rank => (ratingSum + 3 * 3) / (ratingCount + 3);
 
+  /// Ville et province, écrite [provinceName] dans la langue de l'app.
   /// « N'Djamena » plutôt que « N'Djamena, N'Djamena ».
-  String get place =>
-      _fold(city) == _fold(province) ? province : '$city, $province';
+  String placeIn(String provinceName) =>
+      _fold(city) == _fold(province) ? provinceName : '$city, $provinceName';
 
   String get initials => name
       .split(' ')

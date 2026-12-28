@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:talents_local/language.dart';
 import 'package:talents_local/models/profile.dart';
 import 'package:talents_local/models/review.dart';
 import 'package:talents_local/screens/review_screen.dart';
@@ -19,9 +20,11 @@ class RatingLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final average = profile.rating.toStringAsFixed(1).replaceAll('.', ',');
+    final average = profile.rating.toStringAsFixed(1).replaceAll(
+        '.', Localizations.localeOf(context).languageCode == 'en' ? '.' : ',');
     return Semantics(
-      label: 'Note $average sur 5, ${profile.ratingCount} avis',
+      label:
+          context.tr('Note {} sur 5, {} avis', [average, profile.ratingCount]),
       excludeSemantics: true,
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         const Icon(Icons.star_rounded, size: 18, color: starColor),
@@ -53,10 +56,11 @@ class _ReviewsSectionState extends State<ReviewsSection> {
     if (!_auth.hasGoogle &&
         !await confirm(
             context,
-            'Donner un avis',
-            'Pour éviter les faux avis, connectez-vous avec un compte Google. '
-                'Votre adresse e-mail ne sera pas affichée.',
-            action: 'Continuer avec Google')) {
+            context.tr('Donner un avis'),
+            context.tr(
+                'Pour éviter les faux avis, connectez-vous avec un compte Google. '
+                'Votre adresse e-mail ne sera pas affichée.'),
+            action: context.tr('Continuer avec Google'))) {
       return;
     }
     if (!mounted) return;
@@ -66,7 +70,8 @@ class _ReviewsSectionState extends State<ReviewsSection> {
       final uid = _auth.currentUser!.uid;
       if (uid == widget.profile.uid) {
         if (mounted) {
-          showMessage(context, 'Vous ne pouvez pas noter votre propre talent.');
+          showMessage(context,
+              context.tr('Vous ne pouvez pas noter votre propre talent.'));
         }
         return;
       }
@@ -78,11 +83,11 @@ class _ReviewsSectionState extends State<ReviewsSection> {
             builder: (_) => ReviewScreen(widget.profile, current: current)),
       );
     } on FirebaseAuthException catch (e) {
-      if (mounted) showMessage(context, authErrorMessage(e));
+      if (mounted) showMessage(context, context.tr(authErrorMessage(e)));
     } catch (e) {
       debugPrint('Avis impossible : $e');
       if (mounted) {
-        showMessage(context, 'Une erreur est survenue. Réessayez.');
+        showMessage(context, context.tr('Une erreur est survenue. Réessayez.'));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -99,11 +104,11 @@ class _ReviewsSectionState extends State<ReviewsSection> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SectionTitle('Avis'),
+              SectionTitle(context.tr('Avis')),
               if (snapshot.hasError)
-                const Text('Impossible de charger les avis.')
+                Text(context.tr('Impossible de charger les avis.'))
               else if (snapshot.hasData && reviews.isEmpty)
-                const Text('Aucun avis pour le moment.'),
+                Text(context.tr('Aucun avis pour le moment.')),
               for (final review in reviews)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
@@ -121,7 +126,9 @@ class _ReviewsSectionState extends State<ReviewsSection> {
                   child: OutlinedButton.icon(
                     onPressed: _busy ? null : _write,
                     icon: const Icon(Icons.rate_review_outlined),
-                    label: Text(mine ? 'Modifier mon avis' : 'Donner mon avis'),
+                    label: Text(mine
+                        ? context.tr('Modifier mon avis')
+                        : context.tr('Donner mon avis')),
                   ),
                 ),
             ],
@@ -138,27 +145,31 @@ class _ReviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 4, 12),
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 4, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(children: [
                 Expanded(
-                  child: Text(review.authorName,
-                      style: Theme.of(context).textTheme.titleSmall),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(review.authorName,
+                        textDirection: directionOf(review.authorName),
+                        style: Theme.of(context).textTheme.titleSmall),
+                  ),
                 ),
                 if (onReport == null)
                   const SizedBox(height: 48)
                 else
                   IconButton(
-                    tooltip: 'Signaler cet avis',
+                    tooltip: context.tr('Signaler cet avis'),
                     icon: const Icon(Icons.flag_outlined, size: 20),
                     onPressed: onReport,
                   ),
               ]),
               Row(children: [
                 Semantics(
-                  label: '${review.rating} sur 5',
+                  label: context.tr('{} sur 5', [review.rating]),
                   child: Row(children: [
                     for (var i = 1; i <= 5; i++)
                       Icon(
@@ -171,13 +182,14 @@ class _ReviewCard extends StatelessWidget {
                   ]),
                 ),
                 const SizedBox(width: 8),
-                Text(shortDate(review.updatedAt),
+                Text(shortDate(context, review.updatedAt),
                     style: Theme.of(context).textTheme.bodySmall),
               ]),
               if (review.text.isNotEmpty)
                 Padding(
-                  padding: const EdgeInsets.only(top: 8, right: 12),
-                  child: Text(review.text),
+                  padding: const EdgeInsetsDirectional.only(top: 8, end: 12),
+                  child: Text(review.text,
+                      textDirection: directionOf(review.text)),
                 ),
             ],
           ),

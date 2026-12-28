@@ -1,60 +1,77 @@
 import 'package:flutter/material.dart';
+import 'package:talents_local/language.dart';
 
 class HelpScreen extends StatelessWidget {
   const HelpScreen({super.key});
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Aide et conseils')),
+        appBar: AppBar(title: Text(context.tr('Aide et conseils'))),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-          children: const [
-            _Section('Trouver un talent', [
-              (Icons.search, 'Cherchez un nom, un métier ou une ville.'),
-              (Icons.place_outlined, 'Filtrez par province et par catégorie.'),
+          children: [
+            _Section(context.tr('Trouver un talent'), [
+              (
+                Icons.search,
+                context.tr('Cherchez un nom, un métier ou une ville.')
+              ),
+              (
+                Icons.place_outlined,
+                context.tr('Filtrez par province et par catégorie.')
+              ),
               (
                 Icons.chat_outlined,
-                'Contactez la personne directement, sans créer de compte.'
+                context.tr(
+                    'Contactez la personne directement, sans créer de compte.')
               ),
               (
                 Icons.favorite_border,
-                'Touchez le cœur pour la retrouver dans vos favoris.'
+                context
+                    .tr('Touchez le cœur pour la retrouver dans vos favoris.')
               ),
               (
                 Icons.rate_review_outlined,
-                'Après une prestation, donnez votre avis sur sa fiche avec un '
-                    'compte Google.'
+                context.tr(
+                    'Après une prestation, donnez votre avis sur sa fiche avec un '
+                    'compte Google.')
               ),
             ]),
-            _Section('Promouvoir votre talent', [
-              (Icons.star_outline, 'Inscrivez-vous dans « Mon talent ».'),
+            _Section(context.tr('Promouvoir votre talent'), [
+              (
+                Icons.star_outline,
+                context.tr('Inscrivez-vous dans « Mon talent ».')
+              ),
               (
                 Icons.badge_outlined,
-                'Créez votre fiche et choisissez les coordonnées à montrer.'
+                context.tr(
+                    'Créez votre fiche et choisissez les coordonnées à montrer.')
               ),
               (
                 Icons.photo_library_outlined,
-                'Publiez vos photos, vos activités et vos liens vidéo.'
+                context
+                    .tr('Publiez vos photos, vos activités et vos liens vidéo.')
               ),
             ]),
-            _Section('Rester prudent', [
+            _Section(context.tr('Rester prudent'), [
               (
                 Icons.verified_user_outlined,
-                'Les identités et les numéros ne sont pas vérifiés.'
+                context.tr('Les identités et les numéros ne sont pas vérifiés.')
               ),
               (
                 Icons.payments_outlined,
-                'Évitez de payer d\'avance une personne que vous ne '
-                    'connaissez pas.'
+                context.tr('Évitez de payer d\'avance une personne que vous ne '
+                    'connaissez pas.')
               ),
               (
                 Icons.groups_outlined,
-                'Pour un premier rendez-vous, préférez un lieu public.'
+                context
+                    .tr('Pour un premier rendez-vous, préférez un lieu public.')
               ),
               (
                 Icons.flag_outlined,
-                'Une fiche vous semble fausse ou choquante ? Ouvrez-la, puis '
-                    'touchez le drapeau pour la signaler.'
+                context.tr(
+                    'Une fiche vous semble fausse ou choquante ? Ouvrez-la, puis '
+                    'touchez le drapeau pour la signaler.')
               ),
             ]),
           ],

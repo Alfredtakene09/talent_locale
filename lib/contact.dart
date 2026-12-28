@@ -14,8 +14,8 @@ String? internationalNumber(String input) {
   return digits.length < 8 || digits.length > 15 ? null : '+$digits';
 }
 
-Uri whatsappLink(String number) => Uri.https('wa.me', '/${number.substring(1)}',
-    {'text': 'Bonjour, je vous ai trouvé sur Talents Locaux.'});
+Uri whatsappLink(String number, String message) =>
+    Uri.https('wa.me', '/${number.substring(1)}', {'text': message});
 
 Uri callLink(String number) => Uri(scheme: 'tel', path: number);
 

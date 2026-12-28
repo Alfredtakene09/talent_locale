@@ -56,6 +56,10 @@ Remplace les règles en place dans le projet indiqué :
 firestore-tests\node_modules\.bin\firebase deploy --only firestore --project talent-local-3ea09
 ```
 
+## Langues
+
+Français, arabe et anglais. Le code contient le français : `context.tr('Accueil')`. Les traductions sont dans `lib/translations.dart` ; un test échoue s'il en manque une. Catégories, provinces et motifs restent enregistrés en français.
+
 ## Publier une version
 
 Augmenter `version` dans `pubspec.yaml` à chaque publication, puis :

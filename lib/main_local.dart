@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:talents_local/language.dart';
 import 'package:talents_local/main.dart';
 import 'package:talents_local/services/auth_service.dart';
 import 'package:talents_local/services/favorites.dart';
@@ -30,6 +31,7 @@ void main() async {
   FirebaseFirestore.instance
       .useFirestoreEmulator(host, 8080, automaticHostMapping: false);
   final photos = Photos();
+  final prefs = await SharedPreferences.getInstance();
   runApp(MyApp(
     // Le vrai choix de compte exige un projet Firebase : ici, un faux client.
     auth: AuthService(
@@ -39,6 +41,7 @@ void main() async {
     ),
     photos: photos,
     profiles: ProfileService(photos: photos),
-    favorites: Favorites(await SharedPreferences.getInstance()),
+    favorites: Favorites(prefs),
+    language: Language(prefs),
   ));
 }

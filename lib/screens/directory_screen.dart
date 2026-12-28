@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:talents_local/language.dart';
 import 'package:talents_local/models/profile.dart';
 import 'package:talents_local/services/profile_service.dart';
 import 'package:talents_local/theme.dart';
@@ -74,10 +75,10 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
             if (snapshot.hasError) {
               return _message(EmptyState(
                 icon: Icons.cloud_off_outlined,
-                text: 'Impossible de charger les talents.',
+                text: context.tr('Impossible de charger les talents.'),
                 action: FilledButton(
                   onPressed: () => setState(_load),
-                  child: const Text('Réessayer'),
+                  child: Text(context.tr('Réessayer')),
                 ),
               ));
             }
@@ -85,10 +86,10 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
               return _message(const Center(child: CircularProgressIndicator()));
             }
             if (snapshot.data!.isEmpty) {
-              return _message(const EmptyState(
+              return _message(EmptyState(
                 icon: Icons.people_outline,
-                text: 'Aucun talent pour le moment.\n'
-                    'Ajoutez le vôtre dans « Mon talent ».',
+                text: context.tr('Aucun talent pour le moment.\n'
+                    'Ajoutez le vôtre dans « Mon talent ».'),
               ));
             }
             final profiles = filterProfiles(
@@ -101,10 +102,11 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
             if (profiles.isEmpty) {
               return _message(EmptyState(
                 icon: Icons.search_off,
-                text: 'Aucun talent ne correspond à votre recherche.',
+                text:
+                    context.tr('Aucun talent ne correspond à votre recherche.'),
                 action: OutlinedButton(
                   onPressed: _clearFilters,
-                  child: const Text('Effacer les filtres'),
+                  child: Text(context.tr('Effacer les filtres')),
                 ),
               ));
             }
@@ -133,7 +135,11 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                 Row(children: [
                   // Aligne l'icône du menu sur le texte du dessous.
                   Transform.translate(
-                    offset: const Offset(-12, 0),
+                    offset: Offset(
+                        Directionality.of(context) == TextDirection.ltr
+                            ? -12
+                            : 12,
+                        0),
                     child: const MenuButton(color: Colors.white),
                   ),
                   Expanded(
@@ -146,9 +152,10 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                               color: Colors.white, fontWeight: FontWeight.bold),
                     ),
                   ),
+                  const LanguageButton(),
                 ]),
-                const Text(
-                  'Trouvez la bonne personne près de vous',
+                Text(
+                  context.tr('Trouvez la bonne personne près de vous'),
                   style: TextStyle(color: Colors.white),
                 ),
                 const SizedBox(height: 16),
@@ -157,7 +164,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                   onChanged: (_) => setState(() {}),
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
-                    hintText: 'Nom, métier, ville…',
+                    hintText: context.tr('Nom, métier, ville…'),
                     fillColor: Theme.of(context).colorScheme.surface,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -167,7 +174,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                     suffixIcon: _search.text.isEmpty
                         ? null
                         : IconButton(
-                            tooltip: 'Effacer la recherche',
+                            tooltip: context.tr('Effacer la recherche'),
                             icon: const Icon(Icons.close),
                             onPressed: () => setState(_search.clear),
                           ),
@@ -187,30 +194,30 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
             child: Wrap(spacing: 8, children: [
               _MenuPill<String>(
                 icon: Icons.place_outlined,
-                tooltip: 'Choisir une province',
-                label: _province ?? 'Toutes les provinces',
+                tooltip: context.tr('Choisir une province'),
+                label: context.tr(_province ?? 'Toutes les provinces'),
                 selected: _province != null,
                 // '' : un menu ne sait pas renvoyer null.
                 options: {
-                  '': 'Toutes les provinces',
-                  for (final p in provinces) p: p,
+                  '': context.tr('Toutes les provinces'),
+                  for (final p in provinces) p: context.tr(p),
                 },
                 onSelected: (value) =>
                     setState(() => _province = value.isEmpty ? null : value),
               ),
               _MenuPill<ProfileSort>(
                 icon: Icons.sort,
-                tooltip: 'Trier',
+                tooltip: context.tr('Trier'),
                 label: switch (_sort) {
-                  ProfileSort.recent => 'Actifs',
-                  ProfileSort.rating => 'Mieux notés',
-                  ProfileSort.name => 'Nom',
+                  ProfileSort.recent => context.tr('Actifs'),
+                  ProfileSort.rating => context.tr('Mieux notés'),
+                  ProfileSort.name => context.tr('Nom'),
                 },
                 selected: false,
-                options: const {
-                  ProfileSort.recent: 'Actifs récemment',
-                  ProfileSort.rating: 'Mieux notés',
-                  ProfileSort.name: 'Nom',
+                options: {
+                  ProfileSort.recent: context.tr('Actifs récemment'),
+                  ProfileSort.rating: context.tr('Mieux notés'),
+                  ProfileSort.name: context.tr('Nom'),
                 },
                 onSelected: (value) => setState(() => _sort = value),
               ),
@@ -222,9 +229,11 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
             child: Row(children: [
               for (final category in [null, ...talentCategories])
                 Padding(
-                  padding: const EdgeInsets.only(right: 8),
+                  padding: const EdgeInsetsDirectional.only(end: 8),
                   child: ChoiceChip(
-                    label: Text(category ?? 'Tous'),
+                    label: Text(category == null
+                        ? context.tr('Tous')
+                        : context.tr(category)),
                     selected: _category == category,
                     onSelected: (_) => setState(() => _category = category),
                   ),

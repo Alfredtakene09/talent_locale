@@ -7,6 +7,7 @@ import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:talents_local/language.dart';
 import 'package:talents_local/main.dart';
 import 'package:talents_local/models/profile.dart';
 import 'package:talents_local/services/auth_service.dart';
@@ -78,7 +79,7 @@ Profile sampleProfile(
 /// L'app entière, avec de faux services.
 class TestApp {
   TestApp() {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'language': 'fr'});
   }
 
   final db = FakeFirebaseFirestore();
@@ -93,6 +94,7 @@ class TestApp {
     final prefs = await SharedPreferences.getInstance();
     await tester.pumpWidget(MyApp(
       favorites: Favorites(prefs),
+      language: Language(prefs),
       shareText: (text) async => shared.add(text),
       auth: AuthService(
         auth: auth ?? MockFirebaseAuth(),

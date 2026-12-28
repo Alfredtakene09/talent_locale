@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:talents_local/language.dart';
 import 'package:talents_local/models/profile.dart';
 import 'package:talents_local/services/profile_service.dart';
 import 'package:talents_local/widgets/common.dart';
@@ -12,31 +13,36 @@ Future<void> reportContent(BuildContext context, String profileUid,
     context: context,
     builder: (context) => SimpleDialog(
       title: Text(reviewUid == null
-          ? 'Pourquoi signaler cette fiche ?'
-          : 'Pourquoi signaler cet avis ?'),
+          ? context.tr('Pourquoi signaler cette fiche ?')
+          : context.tr('Pourquoi signaler cet avis ?')),
       children: [
         for (final reason in reportReasons)
           SimpleDialogOption(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
             onPressed: () => Navigator.pop(context, reason),
-            child: Text(reason),
+            child: Text(context.tr(reason)),
           ),
         SimpleDialogOption(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           onPressed: () => Navigator.pop(context),
-          child: Text('Annuler',
+          child: Text(context.tr('Annuler'),
               style: TextStyle(color: Theme.of(context).colorScheme.primary)),
         ),
       ],
     ),
   );
   if (reason == null) return;
-  var message = 'Merci, votre signalement a été envoyé.';
+  var sent = true;
   try {
     await service.report(profileUid, reason, reviewUid: reviewUid);
   } catch (e) {
     debugPrint('Signalement non envoyé : $e');
-    message = 'Signalement non envoyé. Vérifiez votre connexion.';
+    sent = false;
   }
-  if (context.mounted) showMessage(context, message);
+  if (!context.mounted) return;
+  showMessage(
+      context,
+      sent
+          ? context.tr('Merci, votre signalement a été envoyé.')
+          : context.tr('Signalement non envoyé. Vérifiez votre connexion.'));
 }

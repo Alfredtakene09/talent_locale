@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:talents_local/language.dart';
 import 'package:talents_local/main.dart';
 import 'package:talents_local/screens/favorites_screen.dart';
 import 'package:talents_local/screens/help_screen.dart';
 import 'package:talents_local/services/favorites.dart';
 import 'package:talents_local/theme.dart';
+import 'package:talents_local/widgets/common.dart';
+import 'package:talents_local/contact.dart';
 
 final privacyPolicy =
     Uri.parse('https://talent-local-3ea09.web.app/confidentialite.html');
+
+// Mêmes coordonnées dans site/confidentialite.html.
+const _contactEmail = 'fredev.cd@gmail.com';
+const _contactPhone = '+23561565720';
 
 /// Ouvre le menu. Les onglets ont parfois leur propre Scaffold : le menu est
 /// sur le plus haut, celui de HomeShell.
@@ -17,7 +24,7 @@ class MenuButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => IconButton(
-        tooltip: 'Menu',
+        tooltip: context.tr('Menu'),
         color: color,
         icon: const Icon(Icons.menu),
         onPressed: () =>
@@ -25,7 +32,31 @@ class MenuButton extends StatelessWidget {
       );
 }
 
-/// Menu de gauche.
+/// Change la langue de l'app, depuis un en-tête vert.
+class LanguageButton extends StatelessWidget {
+  const LanguageButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final current = Localizations.localeOf(context).languageCode;
+    return PopupMenuButton<String>(
+      tooltip: context.tr('Changer de langue'),
+      icon: const Icon(Icons.language, color: Colors.white),
+      initialValue: current,
+      onSelected: context.read<Language>().choose,
+      itemBuilder: (_) => [
+        for (final MapEntry(key: code, value: name) in languages.entries)
+          CheckedPopupMenuItem(
+            value: code,
+            checked: code == current,
+            child: Text(name),
+          ),
+      ],
+    );
+  }
+}
+
+/// Menu de navigation, du côté où commence la lecture.
 class AppMenu extends StatelessWidget {
   const AppMenu({super.key, required this.tab, required this.onOpenTab});
   final int tab;
@@ -67,35 +98,32 @@ class AppMenu extends StatelessWidget {
             child: SafeArea(
               bottom: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 8, 20),
-                child: Row(
+                padding: const EdgeInsetsDirectional.fromSTEB(20, 12, 8, 20),
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const _Logo(),
-                          const SizedBox(height: 12),
-                          Text(
-                            'Talents Locaux',
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleLarge
-                                ?.copyWith(color: Colors.white),
-                          ),
-                          const Text(
-                            'Trouvez la bonne personne près de vous',
-                            style: TextStyle(color: Colors.white),
-                          ),
-                        ],
+                    Row(children: [
+                      const _Logo(),
+                      const Spacer(),
+                      const LanguageButton(),
+                      IconButton(
+                        tooltip: context.tr('Fermer le menu'),
+                        color: Colors.white,
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.pop(context),
                       ),
+                    ]),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Talents Locaux',
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleLarge
+                          ?.copyWith(color: Colors.white),
                     ),
-                    IconButton(
-                      tooltip: 'Fermer le menu',
-                      color: Colors.white,
-                      icon: const Icon(Icons.close),
-                      onPressed: () => Navigator.pop(context),
+                    Text(
+                      context.tr('Trouvez la bonne personne près de vous'),
+                      style: const TextStyle(color: Colors.white),
                     ),
                   ],
                 ),
@@ -106,19 +134,22 @@ class AppMenu extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.symmetric(vertical: 12),
               children: [
-                item(Icons.home_outlined, 'Accueil', () => onOpenTab(0),
+                item(Icons.home_outlined, context.tr('Accueil'),
+                    () => onOpenTab(0),
                     selected: tab == 0),
-                item(Icons.star_outline, 'Mon talent', () => onOpenTab(1),
+                item(Icons.star_outline, context.tr('Mon talent'),
+                    () => onOpenTab(1),
                     selected: tab == 1),
-                item(Icons.favorite_border, 'Mes favoris',
+                item(Icons.favorite_border, context.tr('Mes favoris'),
                     () => push(const FavoritesScreen()),
                     trailing: favorites == 0 ? null : Text('$favorites')),
                 const Divider(indent: 20, endIndent: 20),
-                item(Icons.help_outline, 'Aide et conseils',
+                item(Icons.help_outline, context.tr('Aide et conseils'),
                     () => push(const HelpScreen())),
-                item(Icons.privacy_tip_outlined, 'Confidentialité',
+                item(Icons.privacy_tip_outlined, context.tr('Confidentialité'),
                     () => _openPrivacy(context)),
-                item(Icons.info_outline, 'À propos', () => _showAbout(context)),
+                item(Icons.info_outline, context.tr('À propos'),
+                    () => _showAbout(context)),
               ],
             ),
           ),
@@ -129,6 +160,7 @@ class AppMenu extends StatelessWidget {
 
   Future<void> _openPrivacy(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
+    final message = context.tr('Page à consulter : {}', [privacyPolicy]);
     var opened = false;
     try {
       opened = await context.read<OpenLink>()(privacyPolicy);
@@ -136,24 +168,54 @@ class AppMenu extends StatelessWidget {
       debugPrint('Lien non ouvert : $e');
     }
     if (!opened) {
-      messenger.showSnackBar(
-          SnackBar(content: Text('Page à consulter : $privacyPolicy')));
+      messenger.showSnackBar(SnackBar(content: Text(message)));
     }
   }
 
   void _showAbout(BuildContext context) => showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
-          icon: const _Logo(),
+          icon: const Center(child: _Logo()),
           title: const Text('Talents Locaux'),
-          content: const Text(
-            'L\'annuaire des talents du Tchad.\nUne application Fredev.',
-            textAlign: TextAlign.center,
+          scrollable: true,
+          content: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(context.tr(
+                  'Talents Locaux est l\'annuaire des talents du Tchad. '
+                  'Trouvez un artisan, un artiste ou un professionnel près de '
+                  'vous, et contactez-le directement, sans créer de compte.'
+                  '\n\n'
+                  'Vous avez un talent ? Publiez votre fiche, vos photos et '
+                  'vos activités.')),
+              SectionTitle(context.tr('Nous contacter')),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.mail_outline),
+                title: const Text(_contactEmail),
+                onTap: () =>
+                    openLink(context, mailLink(_contactEmail), _contactEmail),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.call_outlined),
+                title: const Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text('+235 61 56 57 20',
+                      textDirection: TextDirection.ltr),
+                ),
+                onTap: () =>
+                    openLink(context, callLink(_contactPhone), _contactPhone),
+              ),
+              const SizedBox(height: 8),
+              Text(context.tr('Une application Fredev'),
+                  textAlign: TextAlign.center),
+            ],
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Fermer'),
+              child: Text(context.tr('Fermer')),
             ),
           ],
         ),

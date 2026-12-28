@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:talents_local/language.dart';
 import 'package:talents_local/models/profile.dart';
 import 'package:talents_local/models/review.dart';
 import 'package:talents_local/services/auth_service.dart';
@@ -46,8 +47,10 @@ class _ReviewScreenState extends State<ReviewScreen> {
       debugPrint('Avis non enregistré : $e');
       if (mounted) {
         setState(() => _busy = false);
-        showMessage(context,
-            'Avis non enregistré. Vérifiez votre connexion, puis réessayez.');
+        showMessage(
+            context,
+            context.tr(
+                'Avis non enregistré. Vérifiez votre connexion, puis réessayez.'));
       }
     }
   }
@@ -55,7 +58,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
   Future<void> _submit() async {
     if (_busy || !_formKey.currentState!.validate()) return;
     if (_rating == 0) {
-      showMessage(context, 'Choisissez une note de 1 à 5 étoiles.');
+      showMessage(context, context.tr('Choisissez une note de 1 à 5 étoiles.'));
       return;
     }
     await _run(
@@ -69,34 +72,37 @@ class _ReviewScreenState extends State<ReviewScreen> {
           updatedAt: DateTime.now(),
         ),
       ),
-      'Merci, votre avis est publié.',
+      context.tr('Merci, votre avis est publié.'),
     );
   }
 
   Future<void> _delete() async {
-    if (!await confirm(context, 'Supprimer votre avis ?', 'C\'est définitif.',
-        action: 'Supprimer')) {
+    if (!await confirm(context, context.tr('Supprimer votre avis ?'),
+        context.tr('C\'est définitif.'),
+        action: context.tr('Supprimer'))) {
       return;
     }
     if (!mounted) return;
     await _run(
       () => _service.deleteReview(widget.profile.uid, _auth.currentUser!.uid),
-      'Avis supprimé.',
+      context.tr('Avis supprimé.'),
     );
   }
 
   @override
   Widget build(BuildContext context) => FormPage(
-        title: 'Mon avis',
+        title: context.tr('Mon avis'),
         formKey: _formKey,
         children: [
-          Text('Votre avis sur ${widget.profile.name}',
+          Text(context.tr('Votre avis sur {}', [widget.profile.name]),
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleMedium),
           Wrap(alignment: WrapAlignment.center, children: [
             for (var i = 1; i <= 5; i++)
               IconButton(
-                tooltip: i == 1 ? '1 étoile' : '$i étoiles',
+                tooltip: i == 1
+                    ? context.tr('1 étoile')
+                    : context.tr('{} étoiles', [i]),
                 isSelected: i == _rating,
                 iconSize: 40,
                 color: starColor,
@@ -110,34 +116,34 @@ class _ReviewScreenState extends State<ReviewScreen> {
           ]),
           TextFormField(
             controller: _text,
-            decoration:
-                const InputDecoration(labelText: 'Commentaire (facultatif)'),
+            decoration: InputDecoration(
+                labelText: context.tr('Commentaire (facultatif)')),
             minLines: 3,
             maxLines: 6,
             maxLength: 500,
             textCapitalization: TextCapitalization.sentences,
-            validator: textLength(0, 500),
+            validator: textLength(context, 0, 500),
           ),
           TextFormField(
             controller: _name,
-            decoration: const InputDecoration(
-              labelText: 'Nom affiché',
-              helperText: 'Votre nom et votre avis seront publics.',
+            decoration: InputDecoration(
+              labelText: context.tr('Nom affiché'),
+              helperText: context.tr('Votre nom et votre avis seront publics.'),
             ),
             textCapitalization: TextCapitalization.words,
-            validator: textLength(2, 50),
+            validator: textLength(context, 2, 50),
           ),
           SubmitButton(
             label: widget.current == null
-                ? 'Publier mon avis'
-                : 'Enregistrer mon avis',
+                ? context.tr('Publier mon avis')
+                : context.tr('Enregistrer mon avis'),
             busy: _busy,
             onPressed: _submit,
           ),
           if (widget.current != null)
             TextButton(
               onPressed: _busy ? null : _delete,
-              child: const Text('Supprimer mon avis'),
+              child: Text(context.tr('Supprimer mon avis')),
             ),
         ],
       );

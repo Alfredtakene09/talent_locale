@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:talents_local/language.dart';
 import 'package:talents_local/services/auth_service.dart';
 import 'package:talents_local/widgets/common.dart';
 import 'package:talents_local/widgets/forms.dart';
@@ -34,11 +35,11 @@ class _AuthScreenState extends State<AuthScreen> {
       await action();
       return true;
     } on FirebaseAuthException catch (e) {
-      if (mounted) showMessage(context, authErrorMessage(e));
+      if (mounted) showMessage(context, context.tr(authErrorMessage(e)));
     } catch (e) {
       debugPrint('Connexion impossible : $e');
       if (mounted) {
-        showMessage(context, 'Une erreur est survenue. Réessayez.');
+        showMessage(context, context.tr('Une erreur est survenue. Réessayez.'));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -69,7 +70,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
   Future<void> _resetPassword() async {
     if (_email.text.trim().isEmpty) {
-      showMessage(context, 'Saisissez d\'abord votre e-mail.');
+      showMessage(context, context.tr('Saisissez d\'abord votre e-mail.'));
       return;
     }
     final auth = context.read<AuthService>();
@@ -82,63 +83,69 @@ class _AuthScreenState extends State<AuthScreen> {
       }
     });
     if (success && mounted) {
-      showMessage(context, 'Si un compte existe, un e-mail a été envoyé.');
+      showMessage(
+          context, context.tr('Si un compte existe, un e-mail a été envoyé.'));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return FormPage(
-      title: _isSignUp ? 'Inscription' : 'Connexion',
+      title: _isSignUp ? context.tr('Inscription') : context.tr('Connexion'),
       formKey: _formKey,
       children: [
         if (_isSignUp)
-          const Text('Votre e-mail de connexion reste privé. Vous choisirez '
-              'ensuite les coordonnées à afficher sur votre fiche.'),
+          Text(context
+              .tr('Votre e-mail de connexion reste privé. Vous choisirez '
+                  'ensuite les coordonnées à afficher sur votre fiche.')),
         OutlinedButton.icon(
           onPressed: _busy ? null : _google,
           icon: const Icon(Icons.account_circle_outlined),
-          label: const Text('Continuer avec Google'),
+          label: Text(context.tr('Continuer avec Google')),
         ),
-        const Text('ou avec votre e-mail', textAlign: TextAlign.center),
+        Text(context.tr('ou avec votre e-mail'), textAlign: TextAlign.center),
         TextFormField(
           controller: _email,
-          decoration: const InputDecoration(labelText: 'E-mail'),
+          decoration: InputDecoration(labelText: context.tr('E-mail')),
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.next,
           autofillHints: const [AutofillHints.email],
           validator: (value) =>
-              (value ?? '').trim().isEmpty ? 'E-mail requis' : null,
+              (value ?? '').trim().isEmpty ? context.tr('E-mail requis') : null,
         ),
         TextFormField(
           controller: _password,
           decoration: InputDecoration(
-            labelText: 'Mot de passe',
-            helperText: _isSignUp ? '6 caractères minimum' : null,
+            labelText: context.tr('Mot de passe'),
+            helperText: _isSignUp ? context.tr('6 caractères minimum') : null,
           ),
           obscureText: true,
           autofillHints: [
             _isSignUp ? AutofillHints.newPassword : AutofillHints.password,
           ],
           validator: (value) =>
-              (value ?? '').isEmpty ? 'Mot de passe requis' : null,
+              (value ?? '').isEmpty ? context.tr('Mot de passe requis') : null,
           onFieldSubmitted: (_) => _submit(),
         ),
         SubmitButton(
-          label: _isSignUp ? 'Créer mon compte' : 'Se connecter',
-          progress: 'Un instant…',
+          label: _isSignUp
+              ? context.tr('Créer mon compte')
+              : context.tr('Se connecter'),
+          progress: context.tr('Un instant…'),
           busy: _busy,
           onPressed: _submit,
         ),
         TextButton(
           onPressed:
               _busy ? null : () => setState(() => _isSignUp = !_isSignUp),
-          child: Text(_isSignUp ? 'J\'ai déjà un compte' : 'Créer un compte'),
+          child: Text(_isSignUp
+              ? context.tr('J\'ai déjà un compte')
+              : context.tr('Créer un compte')),
         ),
         if (!_isSignUp)
           TextButton(
             onPressed: _busy ? null : _resetPassword,
-            child: const Text('Mot de passe oublié ?'),
+            child: Text(context.tr('Mot de passe oublié ?')),
           ),
       ],
     );

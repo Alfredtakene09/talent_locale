@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:talents_local/language.dart';
 import 'package:talents_local/models/profile.dart';
 import 'package:talents_local/screens/profile_screen.dart';
 import 'package:talents_local/services/favorites.dart';
@@ -35,8 +36,11 @@ class _ProfileCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    Widget line(String text, TextStyle? style) =>
-        Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
+    Widget line(String text, TextStyle? style) => Text(text,
+        textDirection: directionOf(text),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: style);
     final muted = theme.textTheme.bodySmall
         ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     return Card(
@@ -52,12 +56,12 @@ class _ProfileCard extends StatelessWidget {
               child: Stack(fit: StackFit.expand, children: [
                 ProfilePhoto(profile),
                 Align(
-                  alignment: Alignment.topRight,
+                  alignment: AlignmentDirectional.topEnd,
                   child: FavoriteButton(profile, onPhoto: true),
                 ),
                 if (profile.ratingCount > 0)
                   Align(
-                    alignment: Alignment.bottomLeft,
+                    alignment: AlignmentDirectional.bottomStart,
                     child: Container(
                       margin: const EdgeInsets.all(6),
                       padding: const EdgeInsets.symmetric(
@@ -78,7 +82,7 @@ class _ProfileCard extends StatelessWidget {
                 children: [
                   line(profile.name, theme.textTheme.titleSmall),
                   line(profile.headline, theme.textTheme.bodySmall),
-                  line(profile.place, muted),
+                  line(profile.placeIn(context.tr(profile.province)), muted),
                 ],
               ),
             ),
@@ -100,7 +104,9 @@ class FavoriteButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final favorite = context.watch<Favorites>().contains(profile.uid);
     return IconButton(
-      tooltip: favorite ? 'Retirer des favoris' : 'Ajouter aux favoris',
+      tooltip: favorite
+          ? context.tr('Retirer des favoris')
+          : context.tr('Ajouter aux favoris'),
       style: onPhoto
           ? IconButton.styleFrom(
               backgroundColor: Colors.black45, foregroundColor: Colors.white)

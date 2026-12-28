@@ -2,14 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:talents_local/language.dart';
 import 'package:talents_local/services/photos.dart';
 import 'package:talents_local/widgets/common.dart';
 
 /// Vérifie la longueur d'un champ, sans les espaces autour.
-FormFieldValidator<String> textLength(int min, int max) => (value) {
+FormFieldValidator<String> textLength(BuildContext context, int min, int max) =>
+    (value) {
       final length = (value ?? '').trim().length;
       return length < min || length > max
-          ? 'Entre $min et $max caractères'
+          ? context.tr('Entre {} et {} caractères', [min, max])
           : null;
     };
 
@@ -22,13 +24,14 @@ Future<List<Uint8List>> pickPhotos(BuildContext context, int limit) async {
         if (photo.length <= maxPhotoBytes) photo,
     ];
     if (accepted.length < photos.length && context.mounted) {
-      showMessage(context, 'Photo trop lourde. Essayez avec une autre.');
+      showMessage(
+          context, context.tr('Photo trop lourde. Essayez avec une autre.'));
     }
     return accepted;
   } on PlatformException catch (e) {
     debugPrint('Choix de photo impossible : ${e.code}');
     if (context.mounted) {
-      showMessage(context, 'Impossible d\'ouvrir vos photos.');
+      showMessage(context, context.tr('Impossible d\'ouvrir vos photos.'));
     }
     return [];
   }
@@ -41,17 +44,17 @@ class SubmitButton extends StatelessWidget {
     required this.label,
     required this.busy,
     required this.onPressed,
-    this.progress = 'Envoi en cours…',
+    this.progress,
   });
   final String label;
   final bool busy;
   final VoidCallback onPressed;
-  final String progress;
+  final String? progress;
 
   @override
   Widget build(BuildContext context) => FilledButton(
         onPressed: busy ? null : onPressed,
-        child: Text(busy ? progress : label),
+        child: Text(busy ? progress ?? context.tr('Envoi en cours…') : label),
       );
 }
 

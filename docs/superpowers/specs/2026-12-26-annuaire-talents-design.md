@@ -19,7 +19,7 @@ Demande du porteur du projet : l'app actuelle est « trop moche ». L'accueil do
 
 Inclus : accueil, fiche publique, contact direct, inscription, création et modification de sa fiche, publications, masquage de la fiche, suppression du compte et de ses données, favoris, partage, signalement, nouveau style.
 
-Exclus, pour plus tard : notifications, carte, plusieurs langues, envoi de vidéos dans l'app, iOS.
+Exclus, pour plus tard : notifications, carte, envoi de vidéos dans l'app, iOS.
 
 Avant une publication sur les stores : politique de confidentialité, signature de release.
 

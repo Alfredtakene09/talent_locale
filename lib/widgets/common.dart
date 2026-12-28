@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:talents_local/language.dart';
+import 'package:talents_local/main.dart' show OpenLink;
 import 'package:talents_local/models/profile.dart';
 import 'package:talents_local/services/photos.dart';
 
@@ -18,7 +21,7 @@ Future<bool> confirm(BuildContext context, String title, String body,
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
-          child: const Text('Annuler'),
+          child: Text(context.tr('Annuler')),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(context, true),
@@ -31,18 +34,60 @@ Future<bool> confirm(BuildContext context, String title, String body,
 }
 
 /// « aujourd'hui », « il y a 3 jours », puis la date.
-String shortDate(DateTime date) {
+String shortDate(BuildContext context, DateTime date) {
   final now = DateTime.now();
   final days = DateTime.utc(now.year, now.month, now.day)
       .difference(DateTime.utc(date.year, date.month, date.day))
       .inDays;
   String two(int n) => '$n'.padLeft(2, '0');
   return switch (days) {
-    <= 0 => 'aujourd\'hui',
-    1 => 'hier',
-    < 7 => 'il y a $days jours',
-    _ => 'le ${two(date.day)}/${two(date.month)}/${date.year}',
+    <= 0 => context.tr('aujourd\'hui'),
+    1 => context.tr('hier'),
+    2 => context.tr('il y a 2 jours'),
+    < 7 => context.tr('il y a {} jours', [days]),
+    _ =>
+      context.tr('le {}', ['${two(date.day)}/${two(date.month)}/${date.year}']),
   };
+}
+
+/// Ouvre [uri] ; si aucune app ne convient, montre [value] à copier.
+Future<void> openLink(BuildContext context, Uri uri, String value) async {
+  var opened = false;
+  try {
+    opened = await context.read<OpenLink>()(uri);
+  } on PlatformException catch (e) {
+    debugPrint('Lien non ouvert : ${e.code}');
+  }
+  if (opened || !context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(context.tr('Aucune application ne peut ouvrir ce lien')),
+      content: SelectableText(value, textDirection: TextDirection.ltr),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(context.tr('Fermer')),
+        ),
+        FilledButton(
+          onPressed: () {
+            Clipboard.setData(ClipboardData(text: value));
+            Navigator.pop(context);
+          },
+          child: Text(context.tr('Copier')),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Sens de lecture d'un texte écrit par un talent ou un client.
+TextDirection directionOf(String text) {
+  final letter = RegExp(r'\p{L}', unicode: true).stringMatch(text);
+  return letter != null &&
+          RegExp('[\u0590-\u08FF\uFB1D-\uFEFC]').hasMatch(letter)
+      ? TextDirection.rtl
+      : TextDirection.ltr;
 }
 
 class SectionTitle extends StatelessWidget {
@@ -97,9 +142,9 @@ class StoredPhoto extends StatelessWidget {
             ? child
             : ColoredBox(
                 color: Theme.of(context).colorScheme.surfaceContainerHighest),
-        errorBuilder: (context, error, stack) => const Center(
+        errorBuilder: (context, error, stack) => Center(
           child: Icon(Icons.broken_image_outlined,
-              semanticLabel: 'Photo indisponible'),
+              semanticLabel: context.tr('Photo indisponible')),
         ),
       );
 }
@@ -114,7 +159,7 @@ class ProfilePhoto extends StatelessWidget {
   Widget build(BuildContext context) {
     if (profile.photoPath case final path?) {
       return Semantics(
-        label: 'Photo de ${profile.name}',
+        label: context.tr('Photo de {}', [profile.name]),
         child: StoredPhoto(path),
       );
     }
