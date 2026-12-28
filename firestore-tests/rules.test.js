@@ -530,3 +530,56 @@ test('disponibilité : trois choix, par le talent seul', async () => {
   await assertFails(updateDoc(awa(as('ben')), { availability: 'away' }));
   await assertFails(updateDoc(awa(admin()), { availability: 'away' }));
 });
+
+const like = (db, by, on = true, change = on ? 1 : -1) => {
+  const batch = writeBatch(db);
+  const ref = doc(db, 'accounts', by, 'likes', 'awa_p1');
+  if (on) batch.set(ref, { profileUid: 'awa', postId: 'p1', at: serverTimestamp() });
+  else batch.delete(ref);
+  if (change) batch.update(doc(db, 'profiles/awa/posts/p1'), { likes: increment(change) });
+  return batch.commit();
+};
+const total = async () => (await getDoc(doc(as('awa'), 'profiles/awa/posts/p1'))).data().likes;
+
+test('« j’aime » : un par compte, total exact, liste privée', async () => {
+  await save(profile());
+  await publish(post());
+  const p1 = (db) => doc(db, 'profiles/awa/posts/p1');
+  await assertFails(updateDoc(p1(as('ben')), { likes: 1000 }));
+  await assertFails(updateDoc(p1(as('awa')), { likes: 1000 }));
+  await assertFails(updateDoc(p1(as('ben')), { likes: 0 }));
+  await assertFails(like(as('ben'), 'ben', true, 0));
+  await assertFails(like(as('ben'), 'ben', true, 5));
+  await assertFails(like(as('ben'), 'zoe'));
+  await assertFails(like(as('awa'), 'awa'));
+  await assertFails(like(visitor(), 'ben'));
+  const unconfirmed = env.authenticatedContext('neuf', { email: 'neuf@example.com', email_verified: false }).firestore();
+  await assertFails(like(unconfirmed, 'neuf'));
+  await assertSucceeds(like(as('ben'), 'ben'));
+  await assertFails(like(as('ben'), 'ben'));
+  await assertSucceeds(like(as('zoe'), 'zoe'));
+  if ((await total()) !== 2) throw new Error('total');
+  await assertSucceeds(getDocs(collection(as('ben'), 'accounts/ben/likes')));
+  await assertFails(getDocs(collection(as('awa'), 'accounts/ben/likes')));
+  await assertFails(like(as('ben'), 'ben', false, 0));
+  await assertFails(like(as('ben'), 'ben', false, -2));
+  await assertSucceeds(like(as('ben'), 'ben', false));
+  await assertFails(like(as('ben'), 'ben', false));
+  if ((await total()) !== 1) throw new Error('total');
+});
+
+test('« j’aime » : compte banni, fiche masquée, activité effacée', async () => {
+  await save(profile());
+  await publish(post());
+  await assertFails(publish(post({ likes: 50 }), 'awa', 'p2'));
+  await like(as('zoe'), 'zoe');
+  await sanction('banned', 'ben');
+  await assertFails(like(as('ben'), 'ben'));
+  await updateDoc(awa(as('awa')), { visible: false });
+  await assertSucceeds(like(as('zoe'), 'zoe', false));
+  await assertFails(like(as('zoe'), 'zoe'));
+  await updateDoc(awa(as('awa')), { visible: true });
+  await like(as('zoe'), 'zoe');
+  await counted(as('awa'), 'posts', 'p1', null);
+  await assertSucceeds(like(as('zoe'), 'zoe', false, 0));
+});

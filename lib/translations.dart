@@ -750,4 +750,21 @@ const translations = <String, (String, String)>{
     'امسح الرمز لرؤية ملفي',
     'Scan to see my profile'
   ),
+
+  // Vie de l'app
+  'Nouveautés': ('الجديد', 'News'),
+  'J\'aime': ('أعجبني', 'Like'),
+  'Pour compter chaque personne une seule fois, connectez-vous avec un compte Google.':
+      (
+    'لاحتساب كل شخص مرة واحدة فقط، سجّل الدخول بحساب Google.',
+    'To count each person only once, sign in with a Google account.'
+  ),
+  'Touchez le cœur d\'un talent pour suivre ses activités ici.': (
+    'المس قلب موهبة لمتابعة أنشطتها هنا.',
+    'Tap a talent\'s heart to follow their activities here.'
+  ),
+  'Aucune activité pour le moment.': (
+    'لا توجد أنشطة حاليا.',
+    'No activity yet.'
+  ),
 };

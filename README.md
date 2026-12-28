@@ -70,6 +70,10 @@ Le même menu donne le badge « Vérifié » (`verified`), que le talent perd en
 
 Le lien `https://talent-local-3ea09.web.app/t/<uid>` ouvre `site/fiche.html`, qui lit la fiche publique dans Firestore. Une fiche masquée ou supprimée affiche « Cette fiche n'est pas disponible ». La carte avec QR code (`lib/screens/talent_card_screen.dart`) mène au même lien : changer de domaine rendrait inutiles les cartes déjà imprimées.
 
+## Nouveautés et « j'aime »
+
+Le fil réunit les 3 dernières activités des 20 talents actifs récemment, dans le pays choisi ou parmi les favoris. Un « j'aime » est un document `accounts/{uid}/likes/{talent}_{activité}`, lisible par son auteur seul ; le total `likes` de l'activité change dans la même écriture, ce que les règles vérifient.
+
 ## Sauvegarder la base
 
 ```powershell

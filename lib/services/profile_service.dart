@@ -55,15 +55,16 @@ class ProfileService {
 
   /// Fiches visibles de [country], ou du monde entier.
   // shortcut: les 300 plus récentes, paginer quand un pays les dépasse
-  Stream<List<Profile>> visibleProfiles({String? country}) {
+  Stream<List<Profile>> visibleProfiles({String? country}) => _visible(country)
+      .limit(300)
+      .snapshots()
+      .map((s) => [for (final d in s.docs) Profile.fromMap(d.id, d.data())]);
+
+  Query<Map<String, dynamic>> _visible(String? country) {
     var query =
         _firestore.collection('profiles').where('visible', isEqualTo: true);
     if (country != null) query = query.where('country', isEqualTo: country);
-    return query
-        .orderBy('updatedAt', descending: true)
-        .limit(300)
-        .snapshots()
-        .map((s) => [for (final d in s.docs) Profile.fromMap(d.id, d.data())]);
+    return query.orderBy('updatedAt', descending: true);
   }
 
   /// Fiches de [uids] encore visibles, quel que soit leur pays.
@@ -93,6 +94,79 @@ class ProfileService {
       .orderBy('createdAt', descending: true)
       .snapshots()
       .map((s) => [for (final d in s.docs) Post.fromMap(d.id, d.data())]);
+
+  /// Dernières activités des talents actifs récemment dans [country], ou de
+  /// [uids]. Publier met à jour la fiche : les plus actifs viennent en tête.
+  // shortcut: 20 talents et 3 activités chacun, paginer si le fil paraît court
+  Future<List<(Profile, Post)>> news(
+      {String? country, Iterable<String>? uids}) async {
+    const talents = 20, each = 3;
+    final List<Profile> profiles;
+    if (uids != null) {
+      profiles = filterProfiles(await profilesOf(uids)).take(talents).toList();
+    } else {
+      final found =
+          await _visible(country).limit(talents).get().timeout(_timeout);
+      profiles = [for (final d in found.docs) Profile.fromMap(d.id, d.data())];
+    }
+    final lists = await Future.wait([
+      for (final profile in profiles)
+        _posts(profile.uid)
+            .orderBy('createdAt', descending: true)
+            .limit(each)
+            .get()
+            .then((s) => [
+                  for (final d in s.docs)
+                    (profile, Post.fromMap(d.id, d.data()))
+                ])
+            // Fiche masquée entre-temps.
+            .catchError((Object _) => <(Profile, Post)>[],
+                test: (e) =>
+                    e is FirebaseException && e.code == 'permission-denied'),
+    ]).timeout(_timeout);
+    return [for (final list in lists) ...list]
+      ..sort((a, b) => b.$2.createdAt.compareTo(a.$2.createdAt));
+  }
+
+  CollectionReference<Map<String, dynamic>> _likes(String by) =>
+      _account(by).collection('likes');
+
+  Future<bool> isLiked(String by, String uid, String postId) async =>
+      (await _likes(by).doc('${uid}_$postId').get().timeout(_timeout)).exists;
+
+  /// Le total de l'activité change avec : les règles refusent l'un sans
+  /// l'autre.
+  Future<void> setLiked(String by, String uid, String postId, bool liked) =>
+      _firestore.runTransaction((transaction) async {
+        final like = _likes(by).doc('${uid}_$postId');
+        if ((await transaction.get(like)).exists == liked) return;
+        if (liked) {
+          transaction.set(like, {
+            'profileUid': uid,
+            'postId': postId,
+            'at': FieldValue.serverTimestamp(),
+          });
+        } else {
+          transaction.delete(like);
+        }
+        transaction.update(_posts(uid).doc(postId),
+            {'likes': FieldValue.increment(liked ? 1 : -1)});
+      }).timeout(_timeout);
+
+  Future<void> _deleteLikes(String by) async {
+    final likes = await _likes(by)
+        .get(const GetOptions(source: Source.server))
+        .timeout(_timeout);
+    for (final like in likes.docs) {
+      try {
+        await setLiked(by, like['profileUid'], like['postId'], false);
+      } on FirebaseException catch (e) {
+        // Activité effacée, donc plus de total : comme pour un avis.
+        if (e.code != 'not-found' && e.code != 'permission-denied') rethrow;
+        await like.reference.delete().timeout(_timeout);
+      }
+    }
+  }
 
   CollectionReference<Map<String, dynamic>> _reviews(String uid) =>
       _doc(uid).collection('reviews');
@@ -312,7 +386,7 @@ class ProfileService {
   }
 
   /// Efface le contenu d'un compte avant le compte lui-même : fiche, photos,
-  /// activités, avis donnés ou reçus. Peut être relancé après un échec.
+  /// activités, « j'aime », avis donnés ou reçus. Peut être relancé après un échec.
   Future<void> deleteAll(String uid) async {
     final given = await _firestore
         .collectionGroup('reviews')
@@ -322,6 +396,7 @@ class ProfileService {
     for (final review in given.docs) {
       await deleteReview(review.reference.parent.parent!.id, uid);
     }
+    await _deleteLikes(uid);
     await deleteProfile(uid, closeAccount: true);
   }
 

@@ -65,12 +65,16 @@ service cloud.firestore {
       return exists(path) ? get(path).data.status : '';
     }
 
+    function isConfirmed(uid) {
+      return isUser(uid)
+        && (request.auth.token.get('email_verified', false) == true
+            || hasGoogle());
+    }
+
     // Pour publier : adresse confirmée, règles d'utilisation acceptées,
     // compte ni banni ni en cours de suppression.
     function canPublish(uid) {
-      return isUser(uid)
-        && (request.auth.token.get('email_verified', false) == true
-            || hasGoogle())
+      return isConfirmed(uid)
         && exists(accountPath(uid))
         && get(accountPath(uid)).data.get('terms', 0) >= 1
         && get(accountPath(uid)).data.get('closed', false) == false
@@ -208,6 +212,35 @@ service cloud.firestore {
         && changedKeys().hasOnly(['closed', 'terms', 'termsAt'])
         && request.resource.data.closed == true;
       allow create, update: if (isUser(uid) || isAdmin()) && countFollows();
+
+      // Activités aimées par ce compte : lui seul les voit. Le total, public,
+      // est dans l'activité et change exactement avec ce document.
+      match /likes/{likeId} {
+        function postPath(data) {
+          return /databases/$(database)/documents/profiles/$(data.profileUid)/posts/$(data.postId);
+        }
+
+        function totalMoves(data, by) {
+          return getAfter(postPath(data)).data.get('likes', 0)
+            == get(postPath(data)).data.get('likes', 0) + by;
+        }
+
+        allow read: if isUser(uid);
+        allow create: if isConfirmed(uid)
+          && sanction(uid) != 'banned'
+          && request.resource.data.keys().hasOnly(['profileUid', 'postId', 'at'])
+          && isText(request.resource.data.profileUid, 1, 128)
+          && isText(request.resource.data.postId, 1, 128)
+          && request.resource.data.profileUid != uid
+          && likeId == request.resource.data.profileUid + '_'
+               + request.resource.data.postId
+          && request.resource.data.at == request.time
+          && get(/databases/$(database)/documents/profiles/$(request.resource.data.profileUid)).data.visible == true
+          && totalMoves(request.resource.data, 1);
+        allow delete: if isUser(uid)
+          && (!existsAfter(postPath(resource.data))
+              || totalMoves(resource.data, -1));
+      }
     }
 
     // Tout est public ici : jamais l'e-mail de connexion sans l'accord du
@@ -322,7 +355,19 @@ service cloud.firestore {
           && (!('videoUrl' in request.resource.data)
               || isVideo(request.resource.data.videoUrl))
           && request.resource.data.createdAt == request.time;
+        // Seul le total des « j'aime » change, avec celui de la personne.
+        allow update: if request.auth != null
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['likes'])
+          && likeMoves();
         allow delete: if isUser(uid) || isAdmin();
+
+        function likeMoves() {
+          let path = /databases/$(database)/documents/accounts/$(request.auth.uid)/likes/$(uid + '_' + postId);
+          return exists(path) != existsAfter(path)
+            && request.resource.data.likes == resource.data.get('likes', 0)
+                 + (existsAfter(path) ? 1 : -1);
+        }
       }
 
       // Dans la base plutôt que dans Storage, qui exige une carte bancaire.
