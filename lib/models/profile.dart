@@ -71,6 +71,13 @@ class Profile {
   final bool visible;
   final int ratingCount;
   final int ratingSum;
+
+  /// Identité contrôlée par l'administrateur.
+  final bool verified;
+
+  /// Choisi comme talent de la semaine à cette date.
+  final DateTime? featuredAt;
+  final DateTime? createdAt;
   final DateTime updatedAt;
 
   Profile({
@@ -89,6 +96,9 @@ class Profile {
     this.visible = true,
     this.ratingCount = 0,
     this.ratingSum = 0,
+    this.verified = false,
+    this.featuredAt,
+    this.createdAt,
     required this.updatedAt,
   });
 
@@ -109,6 +119,9 @@ class Profile {
         visible: map['visible'] ?? false,
         ratingCount: map['ratingCount'] ?? 0,
         ratingSum: map['ratingSum'] ?? 0,
+        verified: map['verified'] ?? false,
+        featuredAt: (map['featuredAt'] as Timestamp?)?.toDate(),
+        createdAt: (map['createdAt'] as Timestamp?)?.toDate(),
         // null tant que le serveur n'a pas fixé la date
         updatedAt: (map['updatedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
       );
@@ -152,6 +165,25 @@ String foldText(String text) => text.trim().toLowerCase().replaceAllMapped(
 List<String> regionsOf(List<Profile> profiles) =>
     {for (final p in profiles) foldText(p.province): p.province}.values.toList()
       ..sort((a, b) => foldText(a).compareTo(foldText(b)));
+
+/// Le dernier talent mis en vedette, pendant une semaine.
+Profile? featuredOf(List<Profile> profiles, DateTime now) {
+  final recent = [
+    for (final p in profiles)
+      if (p.featuredAt != null && now.difference(p.featuredAt!).inDays < 7) p
+  ]..sort((a, b) => b.featuredAt!.compareTo(a.featuredAt!));
+  return recent.firstOrNull;
+}
+
+/// Inscrits depuis moins d'un mois, dix au plus. Vide s'il y en a moins de
+/// trois : la rangée ne ferait que répéter la grille.
+List<Profile> newcomersOf(List<Profile> profiles, DateTime now) {
+  final recent = [
+    for (final p in profiles)
+      if (p.createdAt != null && now.difference(p.createdAt!).inDays < 30) p
+  ]..sort((a, b) => b.createdAt!.compareTo(a.createdAt!));
+  return recent.length < 3 ? [] : recent.take(10).toList();
+}
 
 /// Chaque mot de [query] doit se trouver dans la fiche.
 List<Profile> filterProfiles(

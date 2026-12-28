@@ -60,7 +60,9 @@ class HelpScreen extends StatelessWidget {
             _Section(context.tr('Rester prudent'), [
               (
                 Icons.verified_user_outlined,
-                context.tr('Les identités et les numéros ne sont pas vérifiés.')
+                context.tr(
+                    'Seuls les talents avec le badge « Vérifié » ont été contrôlés '
+                    'par Fredev. Restez prudent avec les autres.')
               ),
               (
                 Icons.payments_outlined,

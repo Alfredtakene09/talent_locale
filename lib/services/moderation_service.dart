@@ -125,6 +125,30 @@ class ModerationService {
             _entry(adminUid, profile.uid, profile.name, LogAction.edited));
       }).timeout(_timeout);
 
+  Future<void> _mark(String adminUid, Profile profile, String field,
+          Object value, LogAction action) =>
+      _firestore.runTransaction((transaction) async {
+        await transaction.get(_profile(profile.uid));
+        transaction.update(_profile(profile.uid), {field: value});
+        transaction.set(
+            _newEntry, _entry(adminUid, profile.uid, profile.name, action));
+      }).timeout(_timeout);
+
+  Future<void> setVerified(String adminUid, Profile profile, bool on) => _mark(
+      adminUid,
+      profile,
+      'verified',
+      on ? true : FieldValue.delete(),
+      on ? LogAction.verified : LogAction.unverified);
+
+  /// Talent de la semaine. Le dernier choisi remplace le précédent.
+  Future<void> setFeatured(String adminUid, Profile profile, bool on) => _mark(
+      adminUid,
+      profile,
+      'featuredAt',
+      on ? FieldValue.serverTimestamp() : FieldValue.delete(),
+      on ? LogAction.featured : LogAction.unfeatured);
+
   // Le journal d'abord : une suppression ne passe jamais inaperçue.
   Future<void> _record(String adminUid, Profile profile, LogAction action) =>
       _firestore.runTransaction((transaction) async {

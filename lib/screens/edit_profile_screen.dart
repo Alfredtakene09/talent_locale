@@ -180,6 +180,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
         ]),
         _field(_name, context.tr('Nom affiché'),
+            helper: _old?.verified ?? false
+                ? context.tr('Changer de nom retire le badge « Vérifié ».')
+                : null,
             validator: textLength(context, 2, 50),
             capitalization: TextCapitalization.words),
         _field(_headline, context.tr('Métier ou talent'),
@@ -251,6 +254,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     TextEditingController controller,
     String label, {
     String? hint,
+    String? helper,
     int maxLines = 1,
     TextInputType? keyboard,
     TextCapitalization capitalization = TextCapitalization.none,
@@ -259,7 +263,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       TextFormField(
         controller: controller,
         decoration: InputDecoration(
-            labelText: label, hintText: hint, alignLabelWithHint: true),
+            labelText: label,
+            hintText: hint,
+            helperText: helper,
+            alignLabelWithHint: true),
         maxLines: maxLines,
         keyboardType: keyboard,
         // Numéros et adresses se lisent de gauche à droite, même en arabe.

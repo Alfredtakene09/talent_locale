@@ -34,8 +34,8 @@ void main() {
         tester.getCenter(find.text(pill)).dy
     }, hasLength(1));
 
-    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Musique'));
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Musique'));
+    await tester.ensureVisible(find.text('Musique'));
+    await tester.tap(find.text('Musique'));
     await tester.pumpAndSettle();
     expect(find.text('Awa M.'), findsNothing);
 

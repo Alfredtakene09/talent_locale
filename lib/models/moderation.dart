@@ -49,6 +49,10 @@ enum LogAction {
   postDeleted,
   reviewDeleted,
   reportClosed,
+  verified,
+  unverified,
+  featured,
+  unfeatured,
 }
 
 class LogEntry {

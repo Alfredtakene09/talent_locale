@@ -64,8 +64,24 @@ List<PopupMenuEntry<VoidCallback>> moderationItems(
     if (deleted && context.mounted) Navigator.pop(context);
   }
 
+  final featured = featuredOf([profile], DateTime.now()) != null;
   return [
     const PopupMenuDivider(),
+    PopupMenuItem(
+      value: () => moderate(context,
+          action: (admin) => service.setFeatured(admin, profile, !featured)),
+      child: Text(featured
+          ? context.tr('Retirer de la vedette')
+          : context.tr('Choisir comme talent de la semaine')),
+    ),
+    PopupMenuItem(
+      value: () => moderate(context,
+          action: (admin) =>
+              service.setVerified(admin, profile, !profile.verified)),
+      child: Text(profile.verified
+          ? context.tr('Retirer le badge « Vérifié »')
+          : context.tr('Accorder le badge « Vérifié »')),
+    ),
     if (sanction != null)
       PopupMenuItem(
         value: () => moderate(context,

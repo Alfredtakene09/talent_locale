@@ -64,6 +64,8 @@ Une sanction est un document `moderation/{uid}`. Un compte banni peut encore eff
 
 Pour publier, il faut une adresse confirmée et les règles acceptées (`accounts/{uid}`). Ce document compte aussi les photos et les activités, 40 de chaque au plus. Si les règles changent, augmenter `termsVersion`, et la valeur 1 de `terms` dans `firestore.rules`.
 
+Le même menu donne le badge « Vérifié » (`verified`), que le talent perd en changeant de nom, et choisit le talent de la semaine (`featuredAt`), affiché sept jours.
+
 ## Sauvegarder la base
 
 ```powershell

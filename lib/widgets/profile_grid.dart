@@ -19,19 +19,22 @@ class ProfileGrid extends StatelessWidget {
         sliver: SliverGrid.builder(
           gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
             maxCrossAxisExtent: 240,
-            // Le texte grandit avec le réglage du téléphone.
-            mainAxisExtent: 144 + MediaQuery.textScalerOf(context).scale(72),
+            mainAxisExtent: profileCardHeight(context),
             crossAxisSpacing: 12,
             mainAxisSpacing: 12,
           ),
           itemCount: profiles.length,
-          itemBuilder: (_, index) => _ProfileCard(profiles[index]),
+          itemBuilder: (_, index) => ProfileCard(profiles[index]),
         ),
       );
 }
 
-class _ProfileCard extends StatelessWidget {
-  const _ProfileCard(this.profile);
+/// Le texte grandit avec le réglage du téléphone.
+double profileCardHeight(BuildContext context) =>
+    144 + MediaQuery.textScalerOf(context).scale(72);
+
+class ProfileCard extends StatelessWidget {
+  const ProfileCard(this.profile, {super.key});
   final Profile profile;
 
   @override
@@ -81,7 +84,8 @@ class _ProfileCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  line(profile.name, theme.textTheme.titleSmall),
+                  TalentName(profile,
+                      maxLines: 1, style: theme.textTheme.titleSmall),
                   line(profile.headline, theme.textTheme.bodySmall),
                   line(context.placeOf(profile), muted),
                 ],

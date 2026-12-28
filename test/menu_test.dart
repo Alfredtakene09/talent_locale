@@ -34,7 +34,7 @@ void main() {
     expect(find.byType(AppMenu), findsNothing);
 
     await openMenu(tester);
-    await tester.tapAt(const Offset(780, 300));
+    await tester.tapAt(const Offset(400, 300));
     await tester.pumpAndSettle();
     expect(find.byType(AppMenu), findsNothing);
 

@@ -54,9 +54,11 @@ void main() {
     expect(find.text('Tom B.'), findsOneWidget);
     expect(find.text('Léa P.'), findsNothing);
 
+    // Trois inscrits récents : aussi dans « Nouveaux talents ».
     await chooseCountry(tester, 'France', '', 'Monde entier');
-    expect(find.text('Awa M.'), findsOneWidget);
-    expect(find.text('Paris, Île-de-France, France'), findsOneWidget);
+    expect(find.text('Nouveaux talents'), findsOneWidget);
+    expect(find.text('Awa M.'), findsWidgets);
+    expect(find.text('Paris, Île-de-France, France'), findsWidgets);
   });
 
   testWidgets('pays sans talent : voir au-delà en un geste', (tester) async {
@@ -66,8 +68,8 @@ void main() {
     expect(find.text('Awa M.'), findsNothing);
     await tester.tap(find.text('Voir dans le monde entier'));
     await tester.pumpAndSettle();
-    expect(find.text('Awa M.'), findsOneWidget);
-    expect(find.text('Léa P.'), findsOneWidget);
+    expect(find.text('Awa M.'), findsWidgets);
+    expect(find.text('Léa P.'), findsWidgets);
   });
 
   testWidgets('un favori d\'un autre pays reste dans les favoris',
@@ -75,9 +77,12 @@ void main() {
     await addSamples();
     await app.pump(tester);
     await chooseCountry(tester, 'Tchad', '', 'Monde entier');
-    await tester.tap(find.descendant(
-        of: find.ancestor(of: find.text('Léa P.'), matching: find.byType(Card)),
-        matching: find.byTooltip('Ajouter aux favoris')));
+    await tester.tap(find
+        .descendant(
+            of: find.ancestor(
+                of: find.text('Léa P.').first, matching: find.byType(Card)),
+            matching: find.byTooltip('Ajouter aux favoris'))
+        .first);
     await tester.pumpAndSettle();
     await chooseCountry(tester, 'Monde entier', 'tchad', 'Tchad');
     await tester.tap(find.byTooltip('Menu').hitTestable());

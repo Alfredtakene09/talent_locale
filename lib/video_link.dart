@@ -14,3 +14,14 @@ String? videoSite(String url) {
   }
   return null;
 }
+
+final _youtubeId = RegExp(
+    r'(?:youtu\.be/|[?&]v=|/(?:shorts|embed|live)/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])');
+
+/// Image d'une vidéo YouTube, ou null. Les autres sites n'en donnent pas
+/// l'adresse sans clé.
+String? youtubePreview(String url) {
+  if (videoSite(url) != 'YouTube') return null;
+  final id = _youtubeId.firstMatch(url)?[1];
+  return id == null ? null : 'https://i.ytimg.com/vi/$id/hqdefault.jpg';
+}

@@ -219,7 +219,7 @@ service cloud.firestore {
           && data.keys().hasOnly(['name', 'headline', 'category', 'province',
               'country', 'city', 'bio', 'visible', 'createdAt', 'updatedAt',
               'photoPath', 'whatsapp', 'phone', 'email', 'ratingCount',
-              'ratingSum'])
+              'ratingSum', 'verified', 'featuredAt'])
           && isText(data.name, 2, 50)
           && isText(data.headline, 2, 60)
           && data.category in categories()
@@ -254,7 +254,8 @@ service cloud.firestore {
       allow create: if canPublish(uid)
         && mayShow()
         && isProfile(request.resource.data)
-        && !request.resource.data.keys().hasAny(['ratingCount', 'ratingSum'])
+        && !request.resource.data.keys().hasAny(['ratingCount', 'ratingSum',
+             'verified', 'featuredAt'])
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
       allow update: if canPublish(uid)
@@ -263,7 +264,12 @@ service cloud.firestore {
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.updatedAt in
              [request.time, resource.data.updatedAt]
-        && !changed().hasAny(['ratingCount', 'ratingSum']);
+        && !changed().hasAny(['ratingCount', 'ratingSum', 'featuredAt'])
+        // Le badge vaut pour un nom contrôlé : en changer le retire.
+        && (changed().hasAny(['name'])
+            ? !('verified' in request.resource.data)
+            : !changed().hasAny(['verified'])
+              || !('verified' in request.resource.data));
       // Se retirer de l'annuaire est toujours possible.
       allow update: if isUser(uid)
         && changed().hasOnly(['visible'])
@@ -272,7 +278,12 @@ service cloud.firestore {
       // talent ; la note change quand il efface un avis.
       allow update: if isAdmin()
         && (changed().hasOnly(['ratingCount', 'ratingSum'])
-            || changed().hasOnly(['visible', 'category', 'country', 'province'])
+            || changed().hasOnly(['visible', 'category', 'country', 'province',
+                 'verified', 'featuredAt'])
+              && request.resource.data.get('verified', true) == true
+              && (!changed().hasAny(['featuredAt'])
+                  || request.resource.data.get('featuredAt', request.time)
+                     == request.time)
               && isProfile(request.resource.data));
       // Un client qui donne, modifie ou retire son avis.
       allow update: if request.auth != null

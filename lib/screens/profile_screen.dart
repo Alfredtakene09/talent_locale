@@ -188,10 +188,11 @@ class _ProfileDetailsState extends State<ProfileDetails> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(profile.name,
-                  textDirection: directionOf(profile.name),
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.headlineSmall),
+              Center(
+                child: TalentName(profile,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.headlineSmall),
+              ),
               Text('${profile.headline} · ${context.placeOf(profile)}',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
@@ -308,6 +309,8 @@ class _PostCard extends StatelessWidget {
     final theme = Theme.of(context);
     final photos = post.photoPaths;
     final site = videoSite(post.videoUrl ?? '');
+    final preview = youtubePreview(post.videoUrl ?? '');
+    void play() => openLink(context, Uri.parse(post.videoUrl!), post.videoUrl!);
     return Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -330,6 +333,7 @@ class _PostCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
             child: Text(post.text, textDirection: directionOf(post.text)),
           ),
+          if (preview != null) _VideoPreview(preview, onTap: play),
           if (site != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -338,8 +342,7 @@ class _PostCard extends StatelessWidget {
                 child: OutlinedButton.icon(
                   icon: const Icon(Icons.play_circle_outline),
                   label: Text(context.tr('Voir la vidéo sur {}', [site])),
-                  onPressed: () => openLink(
-                      context, Uri.parse(post.videoUrl!), post.videoUrl!),
+                  onPressed: play,
                 ),
               ),
             ),
@@ -365,6 +368,47 @@ class _PostCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Image d'une vidéo YouTube. Le bouton du dessous dit la même chose.
+class _VideoPreview extends StatelessWidget {
+  const _VideoPreview(this.url, {required this.onTap});
+  final String url;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: Image.network(
+          url,
+          cacheWidth: 800,
+          // Vidéo privée ou pas de réseau : le bouton suffit.
+          errorBuilder: (_, error, stack) => const SizedBox.shrink(),
+          frameBuilder: (_, image, frame, sync) => Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: AspectRatio(
+                aspectRatio: 16 / 9,
+                child: ColoredBox(
+                  color: Colors.black,
+                  child: Stack(fit: StackFit.expand, children: [
+                    FittedBox(
+                        fit: BoxFit.cover,
+                        clipBehavior: Clip.hardEdge,
+                        child: image),
+                    const Icon(Icons.play_circle_fill,
+                        size: 64, color: Colors.white),
+                    Material(
+                      type: MaterialType.transparency,
+                      child: InkWell(onTap: onTap),
+                    ),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
 }
 
 class _PhotoTile extends StatelessWidget {

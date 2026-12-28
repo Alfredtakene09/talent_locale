@@ -197,6 +197,9 @@ class ProfileService {
         oldPhoto = current.data()!['photoPath'];
         transaction.update(doc, {
           ...data,
+          // Le badge vaut pour un nom contrôlé : voir firestore.rules.
+          if (current.data()!['name'] != profile.name)
+            'verified': FieldValue.delete(),
           for (final MapEntry(:key, :value) in optional.entries)
             key: value ?? FieldValue.delete(),
         });

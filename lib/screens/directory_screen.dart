@@ -11,6 +11,7 @@ import 'package:talents_local/widgets/common.dart';
 import 'package:talents_local/services/zone.dart';
 import 'package:talents_local/widgets/country_picker.dart';
 import 'package:talents_local/widgets/profile_grid.dart';
+import 'package:talents_local/widgets/showcase.dart';
 
 /// L'accueil : tous les talents visibles, sans compte.
 class DirectoryScreen extends StatefulWidget {
@@ -141,7 +142,13 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
         ]),
       ));
     }
-    return ProfileGrid(profiles);
+    final browsing = _search.text.trim().isEmpty &&
+        _category == null &&
+        _zone.region == null;
+    return SliverMainAxisGroup(slivers: [
+      if (browsing) SliverToBoxAdapter(child: Showcase(profiles)),
+      ProfileGrid(profiles),
+    ]);
   }
 
   Widget _worldButton() => TextButton(
@@ -281,22 +288,9 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
               ),
             ]),
           ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(children: [
-              for (final category in [null, ...talentCategories])
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 8),
-                  child: ChoiceChip(
-                    label: Text(category == null
-                        ? context.tr('Tous')
-                        : context.tr(category)),
-                    selected: _category == category,
-                    onSelected: (_) => setState(() => _category = category),
-                  ),
-                ),
-            ]),
+          CategoryBar(
+            selected: _category,
+            onSelected: (value) => setState(() => _category = value),
           ),
         ],
       );

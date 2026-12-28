@@ -185,3 +185,39 @@ class ProfilePhoto extends StatelessWidget {
     );
   }
 }
+
+/// Nom d'un talent, suivi du badge s'il a été contrôlé.
+class TalentName extends StatelessWidget {
+  const TalentName(this.profile,
+      {super.key, this.style, this.maxLines, this.textAlign});
+  final Profile profile;
+  final TextStyle? style;
+  final int? maxLines;
+  final TextAlign? textAlign;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = Text(
+      profile.name,
+      textDirection: directionOf(profile.name),
+      textAlign: textAlign,
+      maxLines: maxLines,
+      overflow: maxLines == null ? null : TextOverflow.ellipsis,
+      style: style,
+    );
+    if (!profile.verified) return name;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(child: name),
+        const SizedBox(width: 4),
+        Tooltip(
+          message: context.tr('Vérifié par Fredev'),
+          child: Icon(Icons.verified,
+              size: (style?.fontSize ?? 14) * 1.15,
+              color: Theme.of(context).colorScheme.primary),
+        ),
+      ],
+    );
+  }
+}

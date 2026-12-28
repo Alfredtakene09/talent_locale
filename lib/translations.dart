@@ -463,10 +463,6 @@ const translations = <String, (String, String)>{
     'Publish your photos, activities and video links.',
   ),
   'Rester prudent': ('كن حذرا', 'Stay safe'),
-  'Les identités et les numéros ne sont pas vérifiés.': (
-    'لا يتم التحقق من الهويات والأرقام.',
-    'Identities and numbers are not verified.',
-  ),
   'Évitez de payer d\'avance une personne que vous ne connaissez pas.': (
     'تجنب الدفع مقدما لشخص لا تعرفه.',
     'Avoid paying in advance someone you do not know.',
@@ -686,5 +682,42 @@ const translations = <String, (String, String)>{
   'Impossible de charger cette liste.': (
     'تعذر تحميل هذه القائمة.',
     'Unable to load this list.'
+  ),
+
+  // Vitrine
+  'Seuls les talents avec le badge « Vérifié » ont été contrôlés par Fredev. Restez prudent avec les autres.':
+      (
+    'المواهب التي تحمل شارة « موثّق » فقط تحققت منها Fredev. كن حذرا مع الآخرين.',
+    'Only talents with the “Verified” badge have been checked by Fredev. Be careful with the others.'
+  ),
+  'Vérifié par Fredev': ('موثّق من Fredev', 'Verified by Fredev'),
+  'Changer de nom retire le badge « Vérifié ».': (
+    'تغيير الاسم يزيل شارة « موثّق ».',
+    'Changing your name removes the “Verified” badge.'
+  ),
+  'Talent de la semaine': ('موهبة الأسبوع', 'Talent of the week'),
+  'Nouveaux talents': ('مواهب جديدة', 'New talents'),
+  'Tous les talents': ('كل المواهب', 'All talents'),
+  'Badge « Vérifié » accordé': (
+    'مُنحت شارة « موثّق »',
+    '“Verified” badge given'
+  ),
+  'Badge « Vérifié » retiré': (
+    'أُزيلت شارة « موثّق »',
+    '“Verified” badge removed'
+  ),
+  'Retiré de la vedette': ('أُزيل من موهبة الأسبوع', 'No longer featured'),
+  'Retirer de la vedette': ('إزالة من موهبة الأسبوع', 'Stop featuring'),
+  'Choisir comme talent de la semaine': (
+    'اختيار كموهبة الأسبوع',
+    'Choose as talent of the week'
+  ),
+  'Retirer le badge « Vérifié »': (
+    'إزالة شارة « موثّق »',
+    'Remove the “Verified” badge'
+  ),
+  'Accorder le badge « Vérifié »': (
+    'منح شارة « موثّق »',
+    'Give the “Verified” badge'
   ),
 };

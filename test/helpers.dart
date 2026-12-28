@@ -100,6 +100,11 @@ class TestApp {
   Future<void> accept(String uid) => profiles.acceptTerms(uid);
 
   Future<void> pump(WidgetTester tester, {MockFirebaseAuth? auth}) async {
+    // Taille d'un téléphone courant, sauf si le test en choisit une autre.
+    if (tester.view.physicalSize == const Size(2400, 1800)) {
+      tester.view.physicalSize = const Size(412 * 3, 915 * 3);
+      addTearDown(tester.view.resetPhysicalSize);
+    }
     final prefs = await SharedPreferences.getInstance();
     await tester.pumpWidget(MyApp(
       favorites: Favorites(prefs),

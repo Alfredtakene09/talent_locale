@@ -503,3 +503,22 @@ test("administration : pouvoirs limités, refusés à qui usurpe l'adresse", asy
   await assertFails(deleteDoc(doc(db, 'moderation_log/e1')));
   await assertFails(getDoc(doc(as('awa'), 'moderation_log/e1')));
 });
+
+test('badge et vedette : donnés par la seule administration', async () => {
+  await assertFails(save(profile({ verified: true })));
+  await assertFails(save(profile({ featuredAt: serverTimestamp() })));
+  await save(profile());
+  const mine = awa(as('awa'));
+  await assertFails(updateDoc(mine, { verified: true }));
+  await assertFails(updateDoc(mine, { featuredAt: serverTimestamp() }));
+  await assertFails(updateDoc(awa(admin()), { verified: 'oui' }));
+  await assertFails(updateDoc(awa(admin()), { featuredAt: new Date(4e12) }));
+  await assertSucceeds(updateDoc(awa(admin()), { verified: true }));
+  await assertSucceeds(updateDoc(awa(admin()), { featuredAt: serverTimestamp() }));
+  // Le talent modifie sa fiche et garde son badge, sauf s'il change de nom.
+  await assertSucceeds(updateDoc(mine, { bio: 'Tenues de fête sur mesure.', updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(mine, { name: 'Autre nom' }));
+  await assertFails(updateDoc(mine, { featuredAt: deleteField() }));
+  await assertSucceeds(updateDoc(mine, { name: 'Autre nom', verified: deleteField() }));
+  await assertSucceeds(updateDoc(awa(admin()), { featuredAt: deleteField() }));
+});

@@ -85,7 +85,7 @@ void main() {
         TextDirection.rtl);
 
     // La fiche garde la catégorie en français ; seul l'affichage change.
-    final music = find.widgetWithText(ChoiceChip, 'موسيقى');
+    final music = find.text('موسيقى');
     await tester.ensureVisible(music);
     await tester.tap(music);
     await tester.pumpAndSettle();
