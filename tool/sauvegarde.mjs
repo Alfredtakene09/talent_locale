@@ -9,11 +9,12 @@ import { createRequire } from 'node:module';
 const root = new URL('../', import.meta.url);
 const require = createRequire(new URL('firestore-tests/package.json', root));
 const { Client } = require('firebase-tools/lib/apiv2');
+const { getGlobalDefaultAccount } = require('firebase-tools/lib/auth');
 const { requireAuth } = require('firebase-tools/lib/requireAuth');
 
 const emulator = process.env.FIRESTORE_EMULATOR_HOST;
 const project = emulator ? 'demo-talents' : 'talent-local-3ea09';
-if (!emulator) await requireAuth({ project });
+if (!emulator) await requireAuth({ project, ...getGlobalDefaultAccount() });
 const client = new Client({
   urlPrefix: emulator ? `http://${emulator}` : 'https://firestore.googleapis.com',
   apiVersion: 'v1',
