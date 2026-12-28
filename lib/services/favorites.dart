@@ -1,10 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Talents gardés par le visiteur, sur ce téléphone et sans compte.
-class Favorites extends ChangeNotifier {
-  Favorites(this._prefs);
-  static const _key = 'favorites';
+/// Talents choisis par le visiteur, sur ce téléphone et sans compte.
+abstract class _SavedTalents extends ChangeNotifier {
+  _SavedTalents(this._prefs, this._key);
+  final String _key;
   final SharedPreferences _prefs;
 
   late final Set<String> _uids = {...?_prefs.getStringList(_key)};
@@ -20,4 +20,13 @@ class Favorites extends ChangeNotifier {
     _prefs.setStringList(_key, _uids.toList());
     notifyListeners();
   }
+}
+
+class Favorites extends _SavedTalents {
+  Favorites(SharedPreferences prefs) : super(prefs, 'favorites');
+}
+
+/// Talents que le visiteur ne veut plus voir.
+class Blocked extends _SavedTalents {
+  Blocked(SharedPreferences prefs) : super(prefs, 'blocked');
 }

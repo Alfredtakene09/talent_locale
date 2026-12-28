@@ -60,6 +60,12 @@ void main() {
     await tapVisible(tester, find.text('Créer mon compte'));
     await tapVisible(tester, find.text('Créer ma fiche'));
 
+    // Règles à accepter une seule fois, case non cochée d'avance.
+    await tapVisible(tester, find.text('Accepter et continuer'));
+    expect(find.text('Ajouter une photo'), findsNothing);
+    await tapVisible(tester, find.byType(CheckboxListTile));
+    await tapVisible(tester, find.text('Accepter et continuer'));
+
     await tapVisible(tester, find.text('Ajouter une photo'));
     await tester.enterText(field('Nom affiché'), 'Awa M.');
     await tester.enterText(field('Métier ou talent'), 'Couturière');
@@ -90,6 +96,7 @@ void main() {
 
   testWidgets('publier une activité : lien refusé, échec, puis succès',
       (tester) async {
+    await app.accept('awa');
     await app.profiles.saveProfile(sampleProfile('awa'));
     await openMyTalent(tester, signedInAs('awa'));
     await tapVisible(tester, find.text('Publier une activité'));
@@ -121,6 +128,7 @@ void main() {
   });
 
   testWidgets('masquer puis réafficher sa fiche', (tester) async {
+    await app.accept('awa');
     await app.profiles.saveProfile(sampleProfile('awa', name: 'Awa M.'));
     await openMyTalent(tester, signedInAs('awa'));
     await tester.tap(find.byTooltip('Compte'));
@@ -197,6 +205,7 @@ void main() {
 
   testWidgets('photo non envoyée : la fiche est gardée et la photo signalée',
       (tester) async {
+    await app.accept('awa');
     await app.profiles.saveProfile(sampleProfile('awa'), newPhoto: onePixel);
     final before = app.photos.stored.single;
     await openMyTalent(tester, signedInAs('awa'));

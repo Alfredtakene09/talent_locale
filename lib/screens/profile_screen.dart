@@ -5,12 +5,19 @@ import 'package:talents_local/contact.dart';
 import 'package:talents_local/main.dart';
 import 'package:talents_local/models/post.dart';
 import 'package:talents_local/models/profile.dart';
+import 'package:talents_local/models/review.dart';
+import 'package:talents_local/models/moderation.dart';
+import 'package:talents_local/services/auth_service.dart';
+import 'package:talents_local/services/favorites.dart';
+import 'package:talents_local/services/moderation_service.dart';
 import 'package:talents_local/services/profile_service.dart';
 import 'package:talents_local/share_text.dart';
 import 'package:talents_local/theme.dart';
 import 'package:talents_local/video_link.dart';
 import 'package:talents_local/widgets/common.dart';
 import 'package:talents_local/widgets/country_picker.dart';
+import 'package:talents_local/widgets/moderation.dart';
+import 'package:talents_local/widgets/publish_gate.dart';
 import 'package:talents_local/widgets/profile_grid.dart';
 import 'package:talents_local/widgets/report.dart';
 import 'package:talents_local/widgets/reviews.dart';
@@ -27,16 +34,34 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   late final _profile =
       context.read<ProfileService>().profile(widget.profile.uid);
+  late final _admin = context.read<AuthService>().isAdmin;
+  late final Stream<Sanction?> _sanction = _admin
+      ? context.read<ProfileService>().sanction(widget.profile.uid)
+      : Stream.value(null);
+
+  void _block() {
+    final blocked = context.read<Blocked>();
+    blocked.toggle(widget.profile.uid);
+    showMessage(
+        context,
+        context
+            .tr('Talent bloqué. Pour le revoir : menu, « Talents bloqués ».'));
+    Navigator.pop(context);
+  }
 
   // Suit la fiche : la note change dès qu'un avis est publié.
   @override
   Widget build(BuildContext context) => StreamBuilder<Profile?>(
         stream: _profile,
-        builder: (context, snapshot) =>
-            _page(context, snapshot.data ?? widget.profile),
+        builder: (context, snapshot) => StreamBuilder<Sanction?>(
+          stream: _sanction,
+          builder: (context, sanction) =>
+              _page(context, snapshot.data ?? widget.profile, sanction.data),
+        ),
       );
 
-  Widget _page(BuildContext context, Profile profile) => Scaffold(
+  Widget _page(BuildContext context, Profile profile, Sanction? sanction) =>
+      Scaffold(
         appBar: AppBar(
           title: Text(profile.name, textDirection: directionOf(profile.name)),
           actions: [
@@ -51,11 +76,45 @@ class _ProfileScreenState extends State<ProfileScreen> {
               icon: const Icon(Icons.flag_outlined),
               onPressed: () => reportContent(context, profile.uid),
             ),
+            PopupMenuButton<VoidCallback>(
+              tooltip: context.tr('Plus d\'options'),
+              onSelected: (action) => action(),
+              itemBuilder: (_) => [
+                if (!context.read<Blocked>().contains(profile.uid))
+                  PopupMenuItem(
+                    value: _block,
+                    child: Text(context.tr('Bloquer ce talent')),
+                  ),
+                if (_admin) ...moderationItems(context, profile, sanction),
+              ],
+            ),
           ],
         ),
         body: ListView(
           padding: const EdgeInsets.only(bottom: 32),
-          children: [ProfileDetails(profile)],
+          children: [
+            if (sanction != null) SanctionTile(sanction),
+            if (_admin)
+              ProfileDetails(
+                profile,
+                onDeletePost: (post) => moderate(
+                  context,
+                  title: context.tr('Supprimer cette activité ?'),
+                  action: (admin) => context
+                      .read<ModerationService>()
+                      .deletePost(admin, profile, post),
+                ),
+                onDeleteReview: (review) => moderate(
+                  context,
+                  title: context.tr('Supprimer cet avis ?'),
+                  action: (admin) => context
+                      .read<ModerationService>()
+                      .deleteReview(admin, profile, review.authorUid),
+                ),
+              )
+            else
+              ProfileDetails(profile),
+          ],
         ),
       );
 }
@@ -75,13 +134,18 @@ Future<void> shareProfile(BuildContext context, Profile profile) async {
   }
 }
 
-/// Contenu d'une fiche. [actions] et [onDeletePost] servent au propriétaire.
+/// Contenu d'une fiche. [actions] sert au propriétaire, [onDeleteReview] à
+/// l'administrateur, [onDeletePost] aux deux.
 class ProfileDetails extends StatefulWidget {
   const ProfileDetails(this.profile,
-      {super.key, this.actions = const [], this.onDeletePost});
+      {super.key,
+      this.actions = const [],
+      this.onDeletePost,
+      this.onDeleteReview});
   final Profile profile;
   final List<Widget> actions;
   final ValueChanged<Post>? onDeletePost;
+  final ValueChanged<Review>? onDeleteReview;
 
   @override
   State<ProfileDetails> createState() => _ProfileDetailsState();
@@ -145,7 +209,7 @@ class _ProfileDetailsState extends State<ProfileDetails> {
                 stream: _posts,
                 builder: (context, snapshot) => _activities(snapshot),
               ),
-              ReviewsSection(profile),
+              ReviewsSection(profile, onDelete: widget.onDeleteReview),
             ],
           ),
         ),

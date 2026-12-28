@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:talents_local/models/account.dart';
 import 'package:talents_local/services/photo_metadata.dart';
 
 /// Même limite que firestore.rules : un document Firestore fait 1 Mo au plus.
@@ -52,14 +53,29 @@ class Photos {
   // puis partirait plus tard.
   Future<void> upload(String path, Uint8List bytes) =>
       _firestore.runTransaction((transaction) async {
-        transaction.set(_firestore.doc(path), {
+        final photo = _firestore.doc(path);
+        final account = await transaction.get(_accountOf(photo));
+        // Déjà envoyée, si la réponse de la première tentative s'est perdue.
+        if ((await transaction.get(photo)).exists) return;
+        transaction.set(photo, {
           'bytes': Blob(bytes),
           'createdAt': FieldValue.serverTimestamp(),
         });
+        countContent(transaction, account, photo, 1);
       }).timeout(const Duration(seconds: 90));
 
+  /// Le compte à qui appartient `profiles/{uid}/photos/{id}`.
+  DocumentReference<Map<String, dynamic>> _accountOf(DocumentReference photo) =>
+      _firestore.doc('accounts/${photo.parent.parent!.id}');
+
   Future<void> delete(String path) =>
-      _firestore.doc(path).delete().timeout(_timeout);
+      _firestore.runTransaction((transaction) async {
+        final photo = _firestore.doc(path);
+        final account = await transaction.get(_accountOf(photo));
+        if (!(await transaction.get(photo)).exists) return;
+        transaction.delete(photo);
+        countContent(transaction, account, photo, -1);
+      }).timeout(_timeout);
 
   Future<void> deleteAll(String uid) async {
     final photos = _firestore.collection('profiles/$uid/photos').limit(10);

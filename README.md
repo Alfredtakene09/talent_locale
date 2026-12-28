@@ -27,7 +27,7 @@ Téléphone branché, débogage USB activé. Le premier terminal garde le Fireba
 flutter run -t lib/main_local.dart
 ```
 
-Le bouton Google y connecte toujours le même faux compte, « Client Essai ».
+Le bouton Google y connecte toujours le même faux compte, « Client Essai ». Pour essayer l'administration, ajouter `--dart-define=GOOGLE=fredev.cd@gmail.com`.
 
 ## Tester
 
@@ -56,6 +56,22 @@ Remplace les règles en place dans le projet indiqué :
 firestore-tests\node_modules\.bin\firebase deploy --only firestore --project talent-local-3ea09
 ```
 
+## Administration
+
+Un seul administrateur : le compte Google `adminEmail` de `lib/services/auth_service.dart`, répété dans `firestore.rules`, qui décide vraiment. Son menu contient « Administration » : signalements, fiches, sanctions et journal. Les actions sur une fiche sont dans son menu « Plus d'options ».
+
+Une sanction est un document `moderation/{uid}`. Un compte banni peut encore effacer ses données. Le compte de connexion lui-même se supprime dans la console Firebase, Authentication.
+
+Pour publier, il faut une adresse confirmée et les règles acceptées (`accounts/{uid}`). Ce document compte aussi les photos et les activités, 40 de chaque au plus. Si les règles changent, augmenter `termsVersion`, et la valeur 1 de `terms` dans `firestore.rules`.
+
+## Sauvegarder la base
+
+```powershell
+node tool/sauvegarde.mjs
+```
+
+Le fichier va dans `sauvegardes/`, ignoré par Git : il contient des données personnelles. L'option `--restaurer` le remet en place. Les comptes de connexion n'y sont pas.
+
 ## Langues
 
 Français, arabe et anglais. Le code contient le français : `context.tr('Accueil')`. Les traductions sont dans `lib/translations.dart` ; un test échoue s'il en manque une. Catégories, provinces et motifs restent enregistrés en français.
@@ -75,7 +91,7 @@ flutter build appbundle --release
 
 Les APK se partagent directement ; l'AAB est pour le Play Store. La signature vient de `android/key.properties` et `android/talents-locaux.jks`, absents de Git : **sans une copie de ces deux fichiers, aucune mise à jour de l'app n'est possible**. Sur le Play Store, ajouter aussi dans Firebase l'empreinte SHA-1 de la clé de Google Play, sinon la connexion Google échoue.
 
-La politique de confidentialité est dans `site/` : `firebase deploy --only hosting`.
+La politique de confidentialité et les règles d'utilisation sont dans `site/` : `firebase deploy --only hosting`.
 
 ## Icône
 

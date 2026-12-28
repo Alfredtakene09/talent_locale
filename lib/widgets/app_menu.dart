@@ -2,8 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:talents_local/language.dart';
 import 'package:talents_local/main.dart';
+import 'package:talents_local/screens/admin_screen.dart';
+import 'package:talents_local/screens/blocked_screen.dart';
 import 'package:talents_local/screens/favorites_screen.dart';
 import 'package:talents_local/screens/help_screen.dart';
+import 'package:talents_local/screens/terms_screen.dart';
+import 'package:talents_local/services/auth_service.dart';
 import 'package:talents_local/services/favorites.dart';
 import 'package:talents_local/theme.dart';
 import 'package:talents_local/widgets/common.dart';
@@ -13,7 +17,7 @@ final privacyPolicy =
     Uri.parse('https://talent-local-3ea09.web.app/confidentialite.html');
 
 // Mêmes coordonnées dans site/confidentialite.html.
-const _contactEmail = 'fredev.cd@gmail.com';
+const _contactEmail = adminEmail;
 const _contactPhone = '+23561565720';
 
 /// Ouvre le menu. Les onglets ont parfois leur propre Scaffold : le menu est
@@ -131,9 +135,9 @@ class AppMenu extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: ListView(
+            child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(vertical: 12),
-              children: [
+              child: Column(children: [
                 item(Icons.home_outlined, context.tr('Accueil'),
                     () => onOpenTab(0),
                     selected: tab == 0),
@@ -143,14 +147,24 @@ class AppMenu extends StatelessWidget {
                 item(Icons.favorite_border, context.tr('Mes favoris'),
                     () => push(const FavoritesScreen()),
                     trailing: favorites == 0 ? null : Text('$favorites')),
+                if (context.watch<Blocked>().count > 0)
+                  item(Icons.block, context.tr('Talents bloqués'),
+                      () => push(const BlockedScreen())),
+                if (context.read<AuthService>().isAdmin)
+                  item(
+                      Icons.admin_panel_settings_outlined,
+                      context.tr('Administration'),
+                      () => push(const AdminScreen())),
                 const Divider(indent: 20, endIndent: 20),
                 item(Icons.help_outline, context.tr('Aide et conseils'),
                     () => push(const HelpScreen())),
+                item(Icons.gavel_outlined, context.tr('Règles d\'utilisation'),
+                    () => push(const TermsScreen())),
                 item(Icons.privacy_tip_outlined, context.tr('Confidentialité'),
                     () => _openPrivacy(context)),
                 item(Icons.info_outline, context.tr('À propos'),
                     () => _showAbout(context)),
-              ],
+              ]),
             ),
           ),
         ],

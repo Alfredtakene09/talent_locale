@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:talents_local/language.dart';
+import 'package:talents_local/models/moderation.dart';
 import 'package:talents_local/models/post.dart';
 import 'package:talents_local/models/profile.dart';
 import 'package:talents_local/screens/auth_screen.dart';
@@ -12,6 +13,7 @@ import 'package:talents_local/services/auth_service.dart';
 import 'package:talents_local/services/profile_service.dart';
 import 'package:talents_local/widgets/app_menu.dart';
 import 'package:talents_local/widgets/common.dart';
+import 'package:talents_local/widgets/publish_gate.dart';
 
 /// L'espace du talent : inscription, puis gestion de sa fiche.
 class MyTalentScreen extends StatefulWidget {
@@ -81,9 +83,12 @@ class _MyProfile extends StatefulWidget {
 class _MyProfileState extends State<_MyProfile> {
   late final _service = context.read<ProfileService>();
   late final _profile = _service.profile(widget.uid);
+  late final _sanction = _service.sanction(widget.uid);
 
-  void _push(Widget screen) =>
-      Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+  Future<void> _publish(Widget screen) async {
+    if (!await readyToPublish(context) || !mounted) return;
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+  }
 
   Future<void> _run(Future<void> Function() action, String done) async {
     try {
@@ -101,6 +106,10 @@ class _MyProfileState extends State<_MyProfile> {
   }
 
   Future<void> _toggleVisible(Profile profile) async {
+    if (!profile.visible && !await readyToPublish(context, toShow: true)) {
+      return;
+    }
+    if (!mounted) return;
     final done = profile.visible
         ? context.tr('Fiche masquée.')
         : context.tr('Fiche de nouveau visible.');
@@ -171,6 +180,28 @@ class _MyProfileState extends State<_MyProfile> {
         },
       );
 
+  Widget _notices() => Column(children: [
+        const _ConfirmEmail(),
+        StreamBuilder<Sanction?>(
+          stream: _sanction,
+          builder: (context, snapshot) => switch (snapshot.data) {
+            null => const SizedBox.shrink(),
+            final sanction => SanctionTile(
+                sanction,
+                help: switch (sanction.status) {
+                  SanctionStatus.warned => null,
+                  SanctionStatus.hidden => context.tr(
+                      'Corrigez votre fiche, puis écrivez à {} pour la réafficher.',
+                      [adminEmail]),
+                  SanctionStatus.banned => context.tr(
+                      'Pour contester une décision, écrivez à {}.',
+                      [adminEmail]),
+                },
+              ),
+          },
+        ),
+      ]);
+
   Widget _body(AsyncSnapshot<Profile?> snapshot) {
     if (snapshot.hasError) {
       return EmptyState(
@@ -183,21 +214,25 @@ class _MyProfileState extends State<_MyProfile> {
     }
     final profile = snapshot.data;
     if (profile == null) {
-      return EmptyState(
-        icon: Icons.badge_outlined,
-        text: context.tr(
-            'Votre compte est prêt.\nCréez votre fiche pour apparaître dans '
-            'l\'annuaire.'),
-        action: FilledButton(
-          onPressed: () => _push(EditProfileScreen(uid: widget.uid)),
-          child: Text(context.tr('Créer ma fiche')),
+      return ListView(children: [
+        _notices(),
+        EmptyState(
+          icon: Icons.badge_outlined,
+          text: context.tr(
+              'Votre compte est prêt.\nCréez votre fiche pour apparaître dans '
+              'l\'annuaire.'),
+          action: FilledButton(
+            onPressed: () => _publish(EditProfileScreen(uid: widget.uid)),
+            child: Text(context.tr('Créer ma fiche')),
+          ),
         ),
-      );
+      ]);
     }
     final colors = Theme.of(context).colorScheme;
     return ListView(
       padding: const EdgeInsets.only(bottom: 32),
       children: [
+        _notices(),
         if (!profile.visible)
           ListTile(
             tileColor: colors.errorContainer,
@@ -216,14 +251,14 @@ class _MyProfileState extends State<_MyProfile> {
           actions: [
             const SizedBox(height: 16),
             FilledButton.icon(
-              onPressed: () => _push(CreatePostScreen(uid: widget.uid)),
+              onPressed: () => _publish(CreatePostScreen(uid: widget.uid)),
               icon: const Icon(Icons.add),
               label: Text(context.tr('Publier une activité')),
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
-              onPressed: () =>
-                  _push(EditProfileScreen(uid: widget.uid, profile: profile)),
+              onPressed: () => _publish(
+                  EditProfileScreen(uid: widget.uid, profile: profile)),
               icon: const Icon(Icons.edit_outlined),
               label: Text(context.tr('Modifier ma fiche')),
             ),
@@ -236,6 +271,79 @@ class _MyProfileState extends State<_MyProfile> {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// Adresse à confirmer. Disparaît dès qu'elle l'est.
+class _ConfirmEmail extends StatefulWidget {
+  const _ConfirmEmail();
+
+  @override
+  State<_ConfirmEmail> createState() => _ConfirmEmailState();
+}
+
+class _ConfirmEmailState extends State<_ConfirmEmail> {
+  late final _auth = context.read<AuthService>();
+  bool _busy = false;
+
+  Future<void> _run(Future<String> Function() action) async {
+    setState(() => _busy = true);
+    try {
+      final message = await action();
+      if (mounted) showMessage(context, message);
+    } on FirebaseAuthException catch (e) {
+      if (mounted) showMessage(context, context.tr(authErrorMessage(e)));
+    } catch (e) {
+      debugPrint('Confirmation impossible : $e');
+      if (mounted) {
+        showMessage(context, context.tr('Une erreur est survenue. Réessayez.'));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_auth.isConfirmed) return const SizedBox.shrink();
+    final language = Localizations.localeOf(context).languageCode;
+    final confirmed = context.tr('Merci, votre adresse est confirmée.');
+    final waiting = context
+        .tr('Adresse pas encore confirmée. Ouvrez le lien reçu par e-mail.');
+    final sent = context
+        .tr('E-mail envoyé. Regardez aussi dans les courriers indésirables.');
+    return Card(
+      margin: const EdgeInsets.all(16),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(context.tr('Confirmez votre adresse e-mail'),
+              style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          Text(context.tr(
+              'Ouvrez le lien envoyé à {}, puis revenez ici. C\'est nécessaire pour publier.',
+              [_auth.currentUser?.email ?? ''])),
+          const SizedBox(height: 12),
+          FilledButton(
+            onPressed: _busy
+                ? null
+                : () => _run(() async =>
+                    await _auth.checkConfirmation() ? confirmed : waiting),
+            child: Text(context.tr('J\'ai confirmé')),
+          ),
+          TextButton(
+            onPressed: _busy
+                ? null
+                : () => _run(() async {
+                      await _auth.sendConfirmation(language);
+                      return sent;
+                    }),
+            child: Text(context.tr('Renvoyer l\'e-mail')),
+          ),
+        ]),
+      ),
     );
   }
 }

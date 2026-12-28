@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:talents_local/language.dart';
 import 'package:talents_local/models/profile.dart';
+import 'package:talents_local/services/auth_service.dart';
 import 'package:talents_local/services/profile_service.dart';
 import 'package:talents_local/widgets/common.dart';
 
@@ -9,6 +10,7 @@ import 'package:talents_local/widgets/common.dart';
 Future<void> reportContent(BuildContext context, String profileUid,
     {String? reviewUid}) async {
   final service = context.read<ProfileService>();
+  final auth = context.read<AuthService>();
   final reason = await showDialog<String>(
     context: context,
     builder: (context) => SimpleDialog(
@@ -31,10 +33,22 @@ Future<void> reportContent(BuildContext context, String profileUid,
       ],
     ),
   );
-  if (reason == null) return;
+  if (reason == null || !context.mounted) return;
+  if (auth.currentUser == null &&
+      !await confirm(
+          context,
+          context.tr('Signaler'),
+          context
+              .tr('Pour éviter les faux signalements, connectez-vous avec un '
+                  'compte Google. Le talent ne saura pas qui l\'a signalé.'),
+          action: context.tr('Continuer avec Google'))) {
+    return;
+  }
   var sent = true;
   try {
-    await service.report(profileUid, reason, reviewUid: reviewUid);
+    if (auth.currentUser == null && !await auth.signInWithGoogle()) return;
+    await service.report(auth.currentUser!.uid, profileUid, reason,
+        reviewUid: reviewUid);
   } catch (e) {
     debugPrint('Signalement non envoyé : $e');
     sent = false;

@@ -185,21 +185,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         _field(_headline, context.tr('Métier ou talent'),
             hint: context.tr('Ex. Couturière, guitariste'),
             validator: textLength(context, 2, 60)),
-        _choice(context.tr('Catégorie'), talentCategories, _category,
+        ChoiceField(context.tr('Catégorie'), talentCategories, _category,
             (value) => _category = value),
-        InkWell(
-          onTap: _busy ? null : _pickCountry,
-          borderRadius: BorderRadius.circular(12),
-          child: InputDecorator(
-            decoration: InputDecoration(
-              labelText: context.tr('Pays'),
-              suffixIcon: const Icon(Icons.arrow_drop_down),
-            ),
-            child: Text(context.countryName(_country)),
-          ),
-        ),
+        CountryField(_country, onTap: _busy ? null : _pickCountry),
         if (_inChad)
-          _choice(context.tr('Province'), provinces, _province,
+          ChoiceField(context.tr('Province'), provinces, _province,
               (value) => _province = value)
         else
           _field(_region, context.tr('Région ou province'),
@@ -276,19 +266,5 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         textDirection: keyboard == null ? null : TextDirection.ltr,
         textCapitalization: capitalization,
         validator: validator,
-      );
-
-  Widget _choice(String label, List<String> options, String? value,
-          ValueChanged<String?> onChanged) =>
-      DropdownButtonFormField<String>(
-        initialValue: value,
-        isExpanded: true,
-        decoration: InputDecoration(labelText: label),
-        items: [
-          for (final option in options)
-            DropdownMenuItem(value: option, child: Text(context.tr(option))),
-        ],
-        onChanged: onChanged,
-        validator: (value) => value == null ? context.tr('Choix requis') : null,
       );
 }

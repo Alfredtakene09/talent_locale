@@ -58,3 +58,6 @@ firestore-debug.log
 # Fichiers a diffuser
 /publication/
 /.firebase/
+
+# Copies de la base : donnees personnelles
+/sauvegardes/

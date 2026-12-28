@@ -2,6 +2,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:talents_local/firebase_options.dart';
 
+/// Seul administrateur, avec son compte Google. Même adresse dans
+/// firestore.rules, qui décide vraiment.
+const adminEmail = 'fredev.cd@gmail.com';
+
 /// Fait choisir un compte Google ; null si la personne annule.
 typedef GoogleIdToken = Future<String?> Function();
 
@@ -37,6 +41,25 @@ class AuthService {
   bool get hasGoogle => _google != null;
 
   String? get googleName => _google?.displayName;
+
+  bool get isAdmin => _google?.email == adminEmail;
+
+  /// L'adresse appartient bien à cette personne : Google l'a déjà vérifié.
+  bool get isConfirmed =>
+      hasGoogle || (_auth.currentUser?.emailVerified ?? false);
+
+  Future<void> sendConfirmation(String language) async {
+    await _auth.setLanguageCode(language);
+    await _auth.currentUser!.sendEmailVerification();
+  }
+
+  /// À appeler après un clic sur le lien reçu par e-mail.
+  Future<bool> checkConfirmation() async {
+    await _auth.currentUser!.reload();
+    // Les règles de sécurité lisent la confirmation dans le jeton.
+    if (isConfirmed) await _auth.currentUser!.getIdToken(true);
+    return isConfirmed;
+  }
 
   Future<OAuthCredential?> _googleCredential() async {
     final token = await _idToken();

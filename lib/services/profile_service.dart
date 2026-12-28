@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
+import 'package:talents_local/models/account.dart';
+import 'package:talents_local/models/moderation.dart';
 import 'package:talents_local/models/post.dart';
 import 'package:talents_local/models/profile.dart';
 import 'package:talents_local/models/review.dart';
@@ -20,6 +22,36 @@ class ProfileService {
 
   CollectionReference<Map<String, dynamic>> _posts(String uid) =>
       _doc(uid).collection('posts');
+
+  DocumentReference<Map<String, dynamic>> _account(String uid) =>
+      _firestore.doc('accounts/$uid');
+
+  /// L'état réel, demandé au serveur avant de publier.
+  Future<(Account, Sanction?)> status(String uid) async {
+    const server = GetOptions(source: Source.server);
+    final (account, sanction) = await (
+      _account(uid).get(server),
+      _firestore.doc('moderation/$uid').get(server),
+    ).wait.timeout(_timeout);
+    return (
+      Account.fromMap(account.data()),
+      sanction.data() == null ? null : Sanction.fromMap(uid, sanction.data()!),
+    );
+  }
+
+  Stream<Sanction?> sanction(String uid) => _firestore
+      .doc('moderation/$uid')
+      .snapshots()
+      .map((d) => d.data() == null ? null : Sanction.fromMap(uid, d.data()!));
+
+  // Une transaction échoue hors ligne au lieu d'attendre sans rien dire.
+  Future<void> acceptTerms(String uid) =>
+      _firestore.runTransaction((transaction) async {
+        transaction.set(
+            _account(uid),
+            {'terms': termsVersion, 'termsAt': FieldValue.serverTimestamp()},
+            SetOptions(merge: true));
+      }).timeout(_timeout);
 
   /// Fiches visibles de [country], ou du monde entier.
   // shortcut: les 300 plus récentes, paginer quand un pays les dépasse
@@ -117,14 +149,20 @@ class ProfileService {
     }
   }
 
-  /// Signalement anonyme, à lire dans la console Firebase.
-  Future<void> report(String uid, String reason, {String? reviewUid}) =>
-      _firestore.collection('reports').add({
+  /// Lu seulement par l'administrateur. Recommencer remplace le précédent.
+  Future<void> report(String reporterUid, String uid, String reason,
+      {String? reviewUid}) {
+    final id = [reporterUid, uid, if (reviewUid != null) reviewUid].join('_');
+    return _firestore.runTransaction((transaction) async {
+      transaction.set(_firestore.doc('reports/$id'), {
+        'reporterUid': reporterUid,
         'profileUid': uid,
         'reason': reason,
         if (reviewUid != null) 'reviewUid': reviewUid,
         'createdAt': FieldValue.serverTimestamp(),
-      }).timeout(_timeout);
+      });
+    }).timeout(_timeout);
+  }
 
   /// À garder pour toutes les tentatives d'une même activité : voir [addPost].
   String newId() => _firestore.collection('profiles').doc().id;
@@ -135,20 +173,8 @@ class ProfileService {
   // attendrait puis partirait plus tard.
   Future<bool> saveProfile(Profile profile, {Uint8List? newPhoto}) async {
     final doc = _doc(profile.uid);
-    var photoPath = profile.photoPath;
-    var photoSent = true;
-    if (newPhoto != null) {
-      final path = 'profiles/${profile.uid}/photos/${newId()}';
-      try {
-        await _photos.upload(path, newPhoto);
-        photoPath = path;
-      } catch (e) {
-        debugPrint('Photo non envoyée : $e');
-        photoSent = false;
-      }
-    }
     final optional = {
-      'photoPath': photoPath,
+      'photoPath': profile.photoPath,
       'whatsapp': profile.whatsapp,
       'phone': profile.phone,
       'email': profile.email,
@@ -183,8 +209,24 @@ class ProfileService {
         });
       }
     }).timeout(_timeout);
-    if (oldPhoto != null && oldPhoto != photoPath) await _discard([oldPhoto!]);
-    return photoSent;
+    if (oldPhoto != null && oldPhoto != profile.photoPath) {
+      await _discard([oldPhoto!]);
+    }
+    if (newPhoto == null) return true;
+    // Après la fiche : les règles refusent une photo sans fiche.
+    final path = 'profiles/${profile.uid}/photos/${newId()}';
+    try {
+      await _photos.upload(path, newPhoto);
+      await _firestore.runTransaction((transaction) async {
+        await transaction.get(doc);
+        transaction.update(doc, {'photoPath': path});
+      }).timeout(_timeout);
+    } catch (e) {
+      debugPrint('Photo non envoyée : $e');
+      return false;
+    }
+    if (profile.photoPath != null) await _discard([profile.photoPath!]);
+    return true;
   }
 
   Future<void> setVisible(String uid, bool visible) =>
@@ -215,12 +257,14 @@ class ProfileService {
       }
       await _firestore.runTransaction((transaction) async {
         if ((await transaction.get(post)).exists) return;
+        final account = await transaction.get(_account(uid));
         transaction.set(post, {
           'text': text,
           'photoPaths': paths,
           if (videoUrl != null) 'videoUrl': videoUrl,
           'createdAt': FieldValue.serverTimestamp(),
         });
+        countContent(transaction, account, post, 1);
         transaction
             .update(_doc(uid), {'updatedAt': FieldValue.serverTimestamp()});
       }).timeout(_timeout);
@@ -243,16 +287,22 @@ class ProfileService {
     }
   }
 
+  Future<void> _deletePostDoc(String uid, String id) =>
+      _firestore.runTransaction((transaction) async {
+        final doc = _posts(uid).doc(id);
+        final account = await transaction.get(_account(uid));
+        if (!(await transaction.get(doc)).exists) return;
+        transaction.delete(doc);
+        countContent(transaction, account, doc, -1);
+      }).timeout(_timeout);
+
   Future<void> deletePost(String uid, Post post) async {
-    await _firestore.runTransaction((transaction) async {
-      final doc = _posts(uid).doc(post.id);
-      if (!(await transaction.get(doc)).exists) return;
-      transaction.delete(doc);
-    }).timeout(_timeout);
+    await _deletePostDoc(uid, post.id);
     await _discard(post.photoPaths);
   }
 
-  /// Efface photos, activités, fiche et avis donnés ou reçus. Peut être relancé après un échec.
+  /// Efface le contenu d'un compte avant le compte lui-même : fiche, photos,
+  /// activités, avis donnés ou reçus. Peut être relancé après un échec.
   Future<void> deleteAll(String uid) async {
     final given = await _firestore
         .collectionGroup('reviews')
@@ -262,13 +312,25 @@ class ProfileService {
     for (final review in given.docs) {
       await deleteReview(review.reference.parent.parent!.id, uid);
     }
+    await deleteProfile(uid, closeAccount: true);
+  }
+
+  /// Efface une fiche, ses photos, ses activités et ses avis reçus. Le talent
+  /// doit fermer son compte en même temps ; l'administrateur, non.
+  Future<void> deleteProfile(String uid, {bool closeAccount = false}) async {
     final posts = await _posts(uid)
         .get(const GetOptions(source: Source.server))
         .timeout(_timeout);
     for (final post in posts.docs) {
-      await post.reference.delete().timeout(_timeout);
+      await _deletePostDoc(uid, post.id);
     }
-    await _doc(uid).delete().timeout(_timeout);
+    await _firestore.runTransaction((transaction) async {
+      if (closeAccount) {
+        transaction.set(
+            _account(uid), {'closed': true}, SetOptions(merge: true));
+      }
+      transaction.delete(_doc(uid));
+    }).timeout(_timeout);
     // Après la fiche : les règles interdisent d'effacer un avis reçu avant.
     final received = await _reviews(uid)
         .get(const GetOptions(source: Source.server))

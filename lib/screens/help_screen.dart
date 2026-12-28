@@ -76,7 +76,8 @@ class HelpScreen extends StatelessWidget {
                 Icons.flag_outlined,
                 context.tr(
                     'Une fiche vous semble fausse ou choquante ? Ouvrez-la, puis '
-                    'touchez le drapeau pour la signaler.')
+                    'touchez le drapeau pour la signaler. Vous pouvez aussi '
+                    'bloquer ce talent dans « Plus d\'options ».')
               ),
             ]),
           ],

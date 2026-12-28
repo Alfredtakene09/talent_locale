@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:talents_local/language.dart';
 import 'package:talents_local/services/photos.dart';
 import 'package:talents_local/widgets/common.dart';
+import 'package:talents_local/widgets/country_picker.dart';
 
 /// Vérifie la longueur d'un champ, sans les espaces autour.
 FormFieldValidator<String> textLength(BuildContext context, int min, int max) =>
@@ -48,7 +49,7 @@ class SubmitButton extends StatelessWidget {
   });
   final String label;
   final bool busy;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final String? progress;
 
   @override
@@ -88,6 +89,49 @@ class FormPage extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      );
+}
+
+/// Choix obligatoire dans une liste courte.
+class ChoiceField extends StatelessWidget {
+  const ChoiceField(this.label, this.options, this.value, this.onChanged,
+      {super.key});
+  final String label;
+  final List<String> options;
+  final String? value;
+  final ValueChanged<String?> onChanged;
+
+  @override
+  Widget build(BuildContext context) => DropdownButtonFormField<String>(
+        initialValue: value,
+        isExpanded: true,
+        decoration: InputDecoration(labelText: label),
+        items: [
+          for (final option in options)
+            DropdownMenuItem(value: option, child: Text(context.tr(option))),
+        ],
+        onChanged: onChanged,
+        validator: (value) => value == null ? context.tr('Choix requis') : null,
+      );
+}
+
+/// Pays choisi, à toucher pour en changer.
+class CountryField extends StatelessWidget {
+  const CountryField(this.country, {super.key, required this.onTap});
+  final String country;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: InputDecorator(
+          decoration: InputDecoration(
+            labelText: context.tr('Pays'),
+            suffixIcon: const Icon(Icons.arrow_drop_down),
+          ),
+          child: Text(context.countryName(country)),
         ),
       );
 }

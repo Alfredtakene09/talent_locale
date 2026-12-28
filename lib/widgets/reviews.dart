@@ -8,6 +8,7 @@ import 'package:talents_local/screens/review_screen.dart';
 import 'package:talents_local/services/auth_service.dart';
 import 'package:talents_local/services/profile_service.dart';
 import 'package:talents_local/widgets/common.dart';
+import 'package:talents_local/widgets/publish_gate.dart';
 import 'package:talents_local/widgets/report.dart';
 
 const starColor = Color(0xFFF59E0B);
@@ -38,8 +39,11 @@ class RatingLabel extends StatelessWidget {
 
 /// Les avis d'une fiche, et le bouton pour donner le sien.
 class ReviewsSection extends StatefulWidget {
-  const ReviewsSection(this.profile, {super.key});
+  const ReviewsSection(this.profile, {super.key, this.onDelete});
   final Profile profile;
+
+  /// Pour l'administrateur.
+  final ValueChanged<Review>? onDelete;
 
   @override
   State<ReviewsSection> createState() => _ReviewsSectionState();
@@ -75,6 +79,7 @@ class _ReviewsSectionState extends State<ReviewsSection> {
         }
         return;
       }
+      if (!mounted || !await readyToPublish(context)) return;
       final current = await _service.review(widget.profile.uid, uid);
       if (!mounted) return;
       await Navigator.push(
@@ -118,6 +123,9 @@ class _ReviewsSectionState extends State<ReviewsSection> {
                         ? null
                         : () => reportContent(context, widget.profile.uid,
                             reviewUid: review.authorUid),
+                    onDelete: widget.onDelete == null
+                        ? null
+                        : () => widget.onDelete!(review),
                   ),
                 ),
               if (uid != widget.profile.uid)
@@ -138,8 +146,9 @@ class _ReviewsSectionState extends State<ReviewsSection> {
 }
 
 class _ReviewCard extends StatelessWidget {
-  const _ReviewCard(this.review, {required this.onReport});
+  const _ReviewCard(this.review, {required this.onReport, this.onDelete});
   final Review review;
+  final VoidCallback? onDelete;
   final VoidCallback? onReport;
 
   @override
@@ -158,6 +167,12 @@ class _ReviewCard extends StatelessWidget {
                         style: Theme.of(context).textTheme.titleSmall),
                   ),
                 ),
+                if (onDelete != null)
+                  IconButton(
+                    tooltip: context.tr('Supprimer cet avis'),
+                    icon: const Icon(Icons.delete_outline, size: 20),
+                    onPressed: onDelete,
+                  ),
                 if (onReport == null)
                   const SizedBox(height: 48)
                 else

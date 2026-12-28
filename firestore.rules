@@ -46,6 +46,45 @@ service cloud.firestore {
         && 'google.com' in request.auth.token.firebase.identities;
     }
 
+    // Même adresse que adminEmail dans lib/services/auth_service.dart.
+    // Vérifiée par Google : s'inscrire avec cette adresse ne suffit pas.
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.get('email', '') == 'fredev.cd@gmail.com'
+        && request.auth.token.get('email_verified', false) == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
+    function accountPath(uid) {
+      return /databases/$(database)/documents/accounts/$(uid);
+    }
+
+    // 'warned', 'hidden', 'banned', ou '' sans sanction.
+    function sanction(uid) {
+      let path = /databases/$(database)/documents/moderation/$(uid);
+      return exists(path) ? get(path).data.status : '';
+    }
+
+    // Pour publier : adresse confirmée, règles d'utilisation acceptées,
+    // compte ni banni ni en cours de suppression.
+    function canPublish(uid) {
+      return isUser(uid)
+        && (request.auth.token.get('email_verified', false) == true
+            || hasGoogle())
+        && exists(accountPath(uid))
+        && get(accountPath(uid)).data.get('terms', 0) >= 1
+        && get(accountPath(uid)).data.get('closed', false) == false
+        && sanction(uid) != 'banned';
+    }
+
+    // Ajout compté dans accounts, qui limite leur nombre. Les règles ne
+    // savent pas compter les documents d'une collection.
+    function isCounted(uid, kind, id) {
+      let after = getAfter(accountPath(uid)).data;
+      return after.get('last', '') == kind + '/' + id
+        && after.get(kind, 0) == get(accountPath(uid)).data.get(kind, 0) + 1;
+    }
+
     // Note donnée par la personne connectée à ce talent ; 0 = pas d'avis.
     function myRating(uid) {
       let path = /databases/$(database)/documents/profiles/$(uid)/reviews/$(request.auth.uid);
@@ -84,18 +123,91 @@ service cloud.firestore {
         || value.matches('^https://(www[.])?instagram[.]com/[^ ]+$'));
     }
 
-    // Signalements : envoyés même sans compte, lus seulement dans la console.
+    // Un signalement par personne et par contenu : son identifiant le dit.
     match /reports/{reportId} {
-      allow create: if request.resource.data.keys().hasAll(['profileUid',
-             'reason', 'createdAt'])
+      allow create, update: if request.auth != null
+        && sanction(request.auth.uid) != 'banned'
+        && request.resource.data.keys().hasAll(['profileUid', 'reason',
+             'createdAt', 'reporterUid'])
         && request.resource.data.keys().hasOnly(['profileUid', 'reason',
-             'createdAt', 'reviewUid'])
-        && (!('reviewUid' in request.resource.data)
-            || isText(request.resource.data.reviewUid, 1, 128))
+             'createdAt', 'reporterUid', 'reviewUid'])
+        && request.resource.data.reporterUid == request.auth.uid
         && isText(request.resource.data.profileUid, 1, 128)
         && exists(/databases/$(database)/documents/profiles/$(request.resource.data.profileUid))
+        && ('reviewUid' in request.resource.data
+            ? isText(request.resource.data.reviewUid, 1, 128)
+              && exists(/databases/$(database)/documents/profiles/$(request.resource.data.profileUid)/reviews/$(request.resource.data.reviewUid))
+              && reportId == request.auth.uid + '_'
+                   + request.resource.data.profileUid + '_'
+                   + request.resource.data.reviewUid
+            : reportId == request.auth.uid + '_'
+                + request.resource.data.profileUid)
         && request.resource.data.reason in reportReasons()
         && request.resource.data.createdAt == request.time;
+      allow read, delete: if isAdmin();
+    }
+
+    // Sanction en cours. La personne concernée peut en lire le motif.
+    match /moderation/{uid} {
+      allow get: if isUser(uid) || isAdmin();
+      allow list, delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['status', 'reason', 'note',
+             'name', 'wasVisible', 'at'])
+        && request.resource.data.status in ['warned', 'hidden', 'banned']
+        && request.resource.data.reason in reportReasons()
+        && isText(request.resource.data.note, 0, 300)
+        && isText(request.resource.data.name, 0, 50)
+        && request.resource.data.wasVisible is bool
+        && request.resource.data.at == request.time;
+    }
+
+    // Journal : on y ajoute, on n'y change rien.
+    match /moderation_log/{entryId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'action',
+             'reason', 'note', 'by', 'at'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.at == request.time;
+    }
+
+    // Partie privée d'un compte : règles acceptées et nombre de contenus.
+    match /accounts/{uid} {
+      function before() {
+        return resource == null ? {} : resource.data;
+      }
+
+      function changedKeys() {
+        return request.resource.data.diff(before()).affectedKeys();
+      }
+
+      // Le nombre suit exactement l'ajout ou le retrait du contenu 'last'.
+      function countFollows() {
+        let last = request.resource.data.last.split('/');
+        let kind = last[0];
+        let path = /databases/$(database)/documents/profiles/$(uid)/$(kind)/$(last[1]);
+        let was = before().get(kind, 0);
+        let now = request.resource.data.get(kind, 0);
+        return kind in ['photos', 'posts']
+          && last.size() == 2
+          && changedKeys().hasOnly([kind, 'last'])
+          && (existsAfter(path)
+              ? !exists(path) && now == was + 1 && now <= 40
+              : exists(path) && now == (was > 0 ? was - 1 : 0));
+      }
+
+      allow get: if isUser(uid) || isAdmin();
+      allow create, update: if isUser(uid)
+        && before().get('closed', false) == false
+        && changedKeys().hasOnly(['terms', 'termsAt'])
+        && request.resource.data.terms == 1
+        && request.resource.data.termsAt == request.time;
+      // Compte en cours de suppression : plus rien ne s'y publie.
+      allow create, update: if isUser(uid)
+        && changedKeys().hasOnly(['closed', 'terms', 'termsAt'])
+        && request.resource.data.closed == true;
+      allow create, update: if (isUser(uid) || isAdmin()) && countFollows();
     }
 
     // Tout est public ici : jamais l'e-mail de connexion sans l'accord du
@@ -131,24 +243,45 @@ service cloud.firestore {
         return request.resource.data.diff(resource.data).affectedKeys();
       }
 
-      allow get: if isUser(uid) || resource.data.visible == true;
-      allow list: if resource.data.visible == true;
-      allow create: if isUser(uid)
+      // Une fiche masquée par l'administrateur le reste.
+      function mayShow() {
+        return request.resource.data.visible == false
+          || !(sanction(uid) in ['hidden', 'banned']);
+      }
+
+      allow get: if isUser(uid) || resource.data.visible == true || isAdmin();
+      allow list: if resource.data.visible == true || isAdmin();
+      allow create: if canPublish(uid)
+        && mayShow()
         && isProfile(request.resource.data)
         && !request.resource.data.keys().hasAny(['ratingCount', 'ratingSum'])
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
-      allow update: if isUser(uid)
+      allow update: if canPublish(uid)
+        && mayShow()
         && isProfile(request.resource.data)
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.updatedAt in
              [request.time, resource.data.updatedAt]
         && !changed().hasAny(['ratingCount', 'ratingSum']);
+      // Se retirer de l'annuaire est toujours possible.
+      allow update: if isUser(uid)
+        && changed().hasOnly(['visible'])
+        && request.resource.data.visible == false;
+      // L'administrateur range ou masque une fiche, sans parler à la place du
+      // talent ; la note change quand il efface un avis.
+      allow update: if isAdmin()
+        && (changed().hasOnly(['ratingCount', 'ratingSum'])
+            || changed().hasOnly(['visible', 'category', 'country', 'province'])
+              && isProfile(request.resource.data));
       // Un client qui donne, modifie ou retire son avis.
       allow update: if request.auth != null
         && changed().hasOnly(['ratingCount', 'ratingSum'])
         && totalFollowsReview(uid, resource.data, request.resource.data);
-      allow delete: if isUser(uid);
+      // Le talent ferme son compte avec sa fiche : la recréer aussitôt
+      // effacerait ses mauvais avis.
+      allow delete: if isAdmin()
+        || isUser(uid) && getAfter(accountPath(uid)).data.closed == true;
 
       match /posts/{postId} {
         // Les règles n'ont pas de boucle : au plus 5 photos, une par une.
@@ -161,10 +294,11 @@ service cloud.firestore {
             && (list.size() < 5 || isPhoto(list[4], uid));
         }
 
-        allow read: if isUser(uid)
+        allow read: if isUser(uid) || isAdmin()
           || get(/databases/$(database)/documents/profiles/$(uid)).data.visible
              == true;
-        allow create: if isUser(uid)
+        allow create: if canPublish(uid)
+          && isCounted(uid, 'posts', postId)
           && exists(/databases/$(database)/documents/profiles/$(uid))
           && request.resource.data.keys().hasAll(['text', 'photoPaths',
                'createdAt'])
@@ -175,21 +309,30 @@ service cloud.firestore {
           && (!('videoUrl' in request.resource.data)
               || isVideo(request.resource.data.videoUrl))
           && request.resource.data.createdAt == request.time;
-        allow delete: if isUser(uid);
+        allow delete: if isUser(uid) || isAdmin();
       }
 
       // Dans la base plutôt que dans Storage, qui exige une carte bancaire.
       match /photos/{photoId} {
-        allow get: if true;
-        allow list, delete: if isUser(uid);
-        // update : une nouvelle tentative renvoie la même photo.
-        allow create, update: if isUser(uid)
-          && request.resource.data.keys().hasAll(['bytes', 'createdAt'])
-          && request.resource.data.keys().hasOnly(['bytes', 'createdAt'])
-          && request.resource.data.bytes is bytes
-          && request.resource.data.bytes.size() > 0
-          && request.resource.data.bytes.size() <= 700 * 1024
-          && request.resource.data.createdAt == request.time;
+        function isPhotoFile(data) {
+          return data.keys().hasAll(['bytes', 'createdAt'])
+            && data.keys().hasOnly(['bytes', 'createdAt'])
+            && data.bytes is bytes
+            && data.bytes.size() > 0
+            && data.bytes.size() <= 700 * 1024
+            && data.createdAt == request.time;
+        }
+
+        allow get: if isUser(uid) || isAdmin()
+          || get(/databases/$(database)/documents/profiles/$(uid)).data.visible
+             == true;
+        allow list, delete: if isUser(uid) || isAdmin();
+        allow create: if canPublish(uid)
+          && exists(/databases/$(database)/documents/profiles/$(uid))
+          && isCounted(uid, 'photos', photoId)
+          && isPhotoFile(request.resource.data);
+        // Une nouvelle tentative renvoie la même photo.
+        allow update: if canPublish(uid) && isPhotoFile(request.resource.data);
       }
 
       // Un avis par compte : son identifiant est celui de l'auteur.
@@ -210,9 +353,9 @@ service cloud.firestore {
             && data.updatedAt == request.time;
         }
 
-        allow read: if isUser(uid)
+        allow read: if isUser(uid) || isAdmin()
           || get(profilePath()).data.visible == true;
-        allow create, update: if isUser(authorUid)
+        allow create, update: if canPublish(authorUid)
           && hasGoogle()
           && authorUid != uid
           && isReview(request.resource.data)
@@ -223,6 +366,7 @@ service cloud.firestore {
           && (!existsAfter(profilePath())
               || totalFollowsReview(uid, get(profilePath()).data,
                    getAfter(profilePath()).data));
+        allow delete: if isAdmin();
         // Le talent n'efface pas un avis, sauf avec toute sa fiche.
         allow delete: if isUser(uid) && !existsAfter(profilePath());
       }

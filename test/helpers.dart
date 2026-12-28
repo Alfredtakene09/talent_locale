@@ -12,6 +12,7 @@ import 'package:talents_local/main.dart';
 import 'package:talents_local/models/profile.dart';
 import 'package:talents_local/services/auth_service.dart';
 import 'package:talents_local/services/favorites.dart';
+import 'package:talents_local/services/moderation_service.dart';
 import 'package:talents_local/services/photos.dart';
 import 'package:talents_local/services/profile_service.dart';
 import 'package:talents_local/services/zone.dart';
@@ -93,11 +94,17 @@ class TestApp {
   String phoneCountry = 'TD';
   String? googleToken = 'jeton';
   late final profiles = ProfileService(photos: photos, firestore: db);
+  late final moderation = ModerationService(profiles: profiles, firestore: db);
+
+  /// Le compte peut publier, comme après l'écran des règles.
+  Future<void> accept(String uid) => profiles.acceptTerms(uid);
 
   Future<void> pump(WidgetTester tester, {MockFirebaseAuth? auth}) async {
     final prefs = await SharedPreferences.getInstance();
     await tester.pumpWidget(MyApp(
       favorites: Favorites(prefs),
+      blocked: Blocked(prefs),
+      moderation: moderation,
       language: Language(prefs),
       zone: Zone(prefs, phoneCountry),
       shareText: (text) async => shared.add(text),
@@ -119,13 +126,14 @@ class TestApp {
 MockFirebaseAuth signedInAs(String uid) => MockFirebaseAuth(
     signedIn: true, mockUser: MockUser(uid: uid, email: 'awa@example.com'));
 
-MockUser googleUser(String uid) => MockUser(
+MockUser googleUser(String uid, {String? email}) => MockUser(
       uid: uid,
-      email: '$uid@example.com',
+      email: email ?? '$uid@example.com',
       providerData: [
         // ignore: invalid_use_of_protected_member, seul constructeur utilisable
         UserInfo.fromJson({
           'uid': uid,
+          'email': email ?? '$uid@example.com',
           'displayName': 'Ben Google',
           'isAnonymous': false,
           'isEmailVerified': true,

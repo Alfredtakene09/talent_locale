@@ -71,6 +71,7 @@ void main() {
 
   testWidgets('visiteur : Google, note obligatoire, avis publié puis retiré',
       (tester) async {
+    await app.accept('ben');
     await app.profiles.saveProfile(sampleProfile('awa', name: 'Awa M.'));
     await app.pump(tester, auth: MockFirebaseAuth(mockUser: googleUser('ben')));
     await tapVisible(tester, find.text('Awa M.'));

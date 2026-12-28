@@ -50,9 +50,17 @@ class _AuthScreenState extends State<AuthScreen> {
   Future<void> _submit() async {
     if (_busy || !_formKey.currentState!.validate()) return;
     final auth = context.read<AuthService>();
-    final success = await _run(() => _isSignUp
-        ? auth.signUp(_email.text, _password.text)
-        : auth.signIn(_email.text, _password.text));
+    final language = Localizations.localeOf(context).languageCode;
+    final success = await _run(() async {
+      if (!_isSignUp) return auth.signIn(_email.text, _password.text);
+      await auth.signUp(_email.text, _password.text);
+      try {
+        await auth.sendConfirmation(language);
+      } catch (e) {
+        // Le compte existe : « Mon talent » propose de renvoyer l'e-mail.
+        debugPrint('E-mail de confirmation non envoyé : $e');
+      }
+    });
     if (success) _close();
   }
 

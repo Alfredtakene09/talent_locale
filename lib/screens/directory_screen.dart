@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:talents_local/language.dart';
 import 'package:talents_local/models/profile.dart';
+import 'package:talents_local/services/favorites.dart';
 import 'package:talents_local/services/profile_service.dart';
 import 'package:talents_local/theme.dart';
 import 'package:talents_local/widgets/app_menu.dart';
@@ -117,8 +118,12 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
         action: _country == null ? null : _worldButton(),
       ));
     }
+    final blocked = context.watch<Blocked>();
     final profiles = filterProfiles(
-      snapshot.data!,
+      [
+        for (final p in snapshot.data!)
+          if (!blocked.contains(p.uid)) p
+      ],
       query: _search.text,
       category: _category,
       province: _zone.region,

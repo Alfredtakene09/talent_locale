@@ -16,8 +16,11 @@ void main() {
   }
 
   Future<void> tapMenu(WidgetTester tester, String label) async {
-    await tester.tap(
-        find.descendant(of: find.byType(AppMenu), matching: find.text(label)));
+    final item =
+        find.descendant(of: find.byType(AppMenu), matching: find.text(label));
+    await tester.ensureVisible(item);
+    await tester.pumpAndSettle();
+    await tester.tap(item);
     await tester.pumpAndSettle();
     expect(find.byType(AppMenu), findsNothing);
   }
@@ -90,6 +93,32 @@ void main() {
     expect(find.textContaining('Touchez le cœur'), findsOneWidget);
   });
 
+  testWidgets('bloquer un talent, puis le débloquer', (tester) async {
+    await app.profiles.saveProfile(sampleProfile('awa', name: 'Awa M.'));
+    await app.pump(tester);
+    await openMenu(tester);
+    expect(find.text('Talents bloqués'), findsNothing);
+    expect(find.text('Administration'), findsNothing);
+    await tester.tap(find.byTooltip('Fermer le menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Awa M.'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Plus d\'options'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bannir'), findsNothing);
+    await tester.tap(find.text('Bloquer ce talent'));
+    await tester.pumpAndSettle();
+    expect(find.text('Awa M.'), findsNothing);
+    await openMenu(tester);
+    await tapMenu(tester, 'Talents bloqués');
+    expect(find.text('Awa M.'), findsOneWidget);
+    await tester.tap(find.text('Débloquer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Retour'));
+    await tester.pumpAndSettle();
+    expect(find.text('Awa M.'), findsOneWidget);
+  });
+
   testWidgets('partager et signaler une fiche', (tester) async {
     await app.profiles.saveProfile(sampleProfile('awa', name: 'Awa M.'));
     await app.pump(tester);
@@ -109,6 +138,8 @@ void main() {
     await tester.tap(find.byTooltip('Signaler cette fiche'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Arnaque'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continuer avec Google'));
     await tester.pumpAndSettle();
     final report = (await app.db.collection('reports').get()).docs.single;
     expect(report['profileUid'], 'awa');

@@ -475,10 +475,10 @@ const translations = <String, (String, String)>{
     'في اللقاء الأول، اختر مكانا عاما.',
     'For a first meeting, choose a public place.',
   ),
-  'Une fiche vous semble fausse ou choquante ? Ouvrez-la, puis touchez le drapeau pour la signaler.':
+  'Une fiche vous semble fausse ou choquante ? Ouvrez-la, puis touchez le drapeau pour la signaler. Vous pouvez aussi bloquer ce talent dans « Plus d\'options ».':
       (
-    'هل يبدو لك ملف مزيفا أو صادما؟ افتحه ثم المس العلم للإبلاغ عنه.',
-    'Does a profile look fake or shocking? Open it, then tap the flag to report it.',
+    'هل يبدو لك ملف مزيفا أو صادما؟ افتحه ثم المس العلم للإبلاغ عنه. يمكنك أيضا حظر هذه الموهبة من « خيارات أخرى ».',
+    'Does a profile look fake or shocking? Open it, then tap the flag to report it. You can also block this talent in “More options”.',
   ),
 
   // Catégories
@@ -520,4 +520,171 @@ const translations = <String, (String, String)>{
   'Tandjilé': ('تانجيلي', 'Tandjilé'),
   'Tibesti': ('تيبستي', 'Tibesti'),
   'Wadi Fira': ('وادي فيرا', 'Wadi Fira'),
+
+  // Règles d'utilisation, comptes et administration
+  'Règles d\'utilisation': ('قواعد الاستخدام', 'Terms of use'),
+  'Avoir 18 ans ou plus, avec une seule fiche par personne.': (
+    'أن يكون عمرك 18 سنة أو أكثر، وملف واحد لكل شخص.',
+    'Be 18 or older, with only one profile per person.'
+  ),
+  'Donner sa vraie identité et ses propres contacts. Ils sont visibles par tous.':
+      (
+    'استخدام هويتك الحقيقية ووسائل الاتصال الخاصة بك. وهي ظاهرة للجميع.',
+    'Use your real identity and your own contact details. Everyone can see them.'
+  ),
+  'Publier seulement des photos et des vidéos que vous avez le droit d\'utiliser.':
+      (
+    'نشر الصور والفيديوهات التي يحق لك استخدامها فقط.',
+    'Only post photos and videos you have the right to use.'
+  ),
+  'Sont interdits : arnaque, contenu sexuel, violence, haine, harcèlement, produits illégaux et faux avis.':
+      (
+    'يُمنع: الاحتيال والمحتوى الجنسي والعنف والكراهية والتحرش والمنتجات غير القانونية والآراء المزيفة.',
+    'Not allowed: scams, sexual content, violence, hate, harassment, illegal products and fake reviews.'
+  ),
+  'Sanctions : avertissement, fiche masquée, puis bannissement. Un cas grave entraîne un bannissement immédiat.':
+      (
+    'العقوبات: إنذار، ثم إخفاء الملف، ثم الحظر. الحالات الخطيرة تؤدي إلى حظر فوري.',
+    'Penalties: warning, hidden profile, then ban. Serious cases lead to an immediate ban.'
+  ),
+  'Pour contester une décision, écrivez à {}.': (
+    'للاعتراض على قرار، اكتب إلى {}.',
+    'To appeal a decision, write to {}.'
+  ),
+  'Fredev met les personnes en contact, mais ne garantit ni le travail ni les paiements.':
+      (
+    'تربط Fredev بين الناس، لكنها لا تضمن العمل ولا المدفوعات.',
+    'Fredev puts people in touch, but does not guarantee the work or the payments.'
+  ),
+  'Lire le texte complet': ('قراءة النص الكامل', 'Read the full text'),
+  'J\'ai 18 ans ou plus et j\'accepte ces règles.': (
+    'عمري 18 سنة أو أكثر وأوافق على هذه القواعد.',
+    'I am 18 or older and I accept these terms.'
+  ),
+  'Accepter et continuer': ('الموافقة والمتابعة', 'Accept and continue'),
+  'Confirmez d\'abord votre adresse e-mail.': (
+    'أكّد بريدك الإلكتروني أولا.',
+    'Confirm your email address first.'
+  ),
+  'Votre compte est banni.': ('حسابك محظور.', 'Your account is banned.'),
+  'La suppression de ce compte est commencée. Terminez-la dans « Mon talent », menu « Compte ».':
+      (
+    'بدأ حذف هذا الحساب. أكمله في « موهبتي »، قائمة « الحساب ».',
+    'Deletion of this account has started. Finish it in “My talent”, “Account” menu.'
+  ),
+  'Avertissement': ('إنذار', 'Warning'),
+  'Fiche masquée par l\'administrateur': (
+    'ملف أخفاه المشرف',
+    'Profile hidden by the administrator'
+  ),
+  'Compte banni': ('حساب محظور', 'Banned account'),
+  'Motif : {}': ('السبب: {}', 'Reason: {}'),
+  'Signaler': ('إبلاغ', 'Report'),
+  'Pour éviter les faux signalements, connectez-vous avec un compte Google. Le talent ne saura pas qui l\'a signalé.':
+      (
+    'لتجنب البلاغات الكاذبة، سجّل الدخول بحساب Google. لن يعرف صاحب الموهبة من أبلغ عنه.',
+    'To prevent false reports, sign in with a Google account. The talent will not know who reported them.'
+  ),
+  'Supprimer cet avis': ('حذف هذا الرأي', 'Delete this review'),
+  'Merci, votre adresse est confirmée.': (
+    'شكرا، تم تأكيد بريدك.',
+    'Thank you, your address is confirmed.'
+  ),
+  'Adresse pas encore confirmée. Ouvrez le lien reçu par e-mail.': (
+    'لم يتم تأكيد البريد بعد. افتح الرابط الذي وصلك بالبريد.',
+    'Address not confirmed yet. Open the link you received by email.'
+  ),
+  'E-mail envoyé. Regardez aussi dans les courriers indésirables.': (
+    'تم إرسال الرسالة. انظر أيضا في البريد غير المرغوب فيه.',
+    'Email sent. Check your spam folder too.'
+  ),
+  'Confirmez votre adresse e-mail': (
+    'أكّد بريدك الإلكتروني',
+    'Confirm your email address'
+  ),
+  'Ouvrez le lien envoyé à {}, puis revenez ici. C\'est nécessaire pour publier.':
+      (
+    'افتح الرابط المرسل إلى {} ثم عد إلى هنا. هذا ضروري للنشر.',
+    'Open the link sent to {}, then come back here. This is needed to publish.'
+  ),
+  'J\'ai confirmé': ('لقد أكّدت', 'I have confirmed'),
+  'Renvoyer l\'e-mail': ('إعادة إرسال الرسالة', 'Resend the email'),
+  'Corrigez votre fiche, puis écrivez à {} pour la réafficher.': (
+    'صحّح ملفك، ثم اكتب إلى {} لإظهاره من جديد.',
+    'Correct your profile, then write to {} to have it shown again.'
+  ),
+  'Talents bloqués': ('المواهب المحظورة', 'Blocked talents'),
+  'Administration': ('الإدارة', 'Administration'),
+  'Aucun talent bloqué.': ('لا توجد مواهب محظورة.', 'No blocked talents.'),
+  'Fiche indisponible': ('ملف غير متاح', 'Profile unavailable'),
+  'Débloquer': ('إلغاء الحظر', 'Unblock'),
+  'Talent bloqué. Pour le revoir : menu, « Talents bloqués ».': (
+    'تم الحظر. لرؤيته من جديد: القائمة، « المواهب المحظورة ».',
+    'Talent blocked. To see them again: menu, “Blocked talents”.'
+  ),
+  'Plus d\'options': ('خيارات أخرى', 'More options'),
+  'Bloquer ce talent': ('حظر هذه الموهبة', 'Block this talent'),
+  'Supprimer cet avis ?': ('حذف هذا الرأي؟', 'Delete this review?'),
+  'C\'est fait.': ('تم.', 'Done.'),
+  'Supprimer la fiche de {}, ses photos, ses activités et ses avis ?': (
+    'حذف ملف {} مع الصور والأنشطة والآراء؟',
+    'Delete {}\'s profile, photos, activities and reviews?'
+  ),
+  'Lever la sanction': ('رفع العقوبة', 'Lift the penalty'),
+  'Avertir': ('إنذار الموهبة', 'Warn'),
+  'Masquer la fiche': ('إخفاء الملف', 'Hide the profile'),
+  'Bannir': ('حظر الحساب', 'Ban'),
+  'Corriger la catégorie ou le lieu': (
+    'تصحيح الفئة أو المكان',
+    'Correct the category or place'
+  ),
+  'Supprimer la fiche': ('حذف الملف', 'Delete the profile'),
+  'Précision (facultatif)': ('توضيح (اختياري)', 'Details (optional)'),
+  'Le talent verra ce texte.': (
+    'سيرى صاحب الموهبة هذا النص.',
+    'The talent will see this text.'
+  ),
+  'Appliquer': ('تطبيق', 'Apply'),
+  'Cette fiche n\'existe plus.': (
+    'لم يعد هذا الملف موجودا.',
+    'This profile no longer exists.'
+  ),
+  'Signalements': ('البلاغات', 'Reports'),
+  'Fiches': ('الملفات', 'Profiles'),
+  'Sanctions': ('العقوبات', 'Penalties'),
+  'Journal': ('السجل', 'Log'),
+  'Accès impossible. Déconnectez-vous, puis reconnectez-vous avec le compte Google administrateur.':
+      (
+    'لا يمكن الدخول. سجّل الخروج، ثم ادخل من جديد بحساب Google الخاص بالمشرف.',
+    'Access denied. Sign out, then sign in again with the administrator\'s Google account.'
+  ),
+  'Aucun signalement à traiter.': (
+    'لا توجد بلاغات للمعالجة.',
+    'No reports to review.'
+  ),
+  'Aucune sanction en cours.': (
+    'لا توجد عقوبات حالية.',
+    'No current penalties.'
+  ),
+  'Aucune action pour le moment.': (
+    'لا توجد إجراءات حتى الآن.',
+    'No actions yet.'
+  ),
+  'Concerne un avis': ('يتعلق برأي', 'About a review'),
+  'Marquer comme traité': ('وضع علامة تمت المعالجة', 'Mark as handled'),
+  'Lever': ('رفع', 'Lift'),
+  'Fiche masquée': ('ملف مخفي', 'Hidden profile'),
+  'Sanction levée': ('رُفعت العقوبة', 'Penalty lifted'),
+  'Catégorie ou lieu corrigé': (
+    'تم تصحيح الفئة أو المكان',
+    'Category or place corrected'
+  ),
+  'Fiche supprimée': ('تم حذف الملف', 'Profile deleted'),
+  'Activité supprimée': ('تم حذف النشاط', 'Activity deleted'),
+  'Avis supprimé': ('تم حذف الرأي', 'Review deleted'),
+  'Signalement traité': ('تمت معالجة البلاغ', 'Report handled'),
+  'Impossible de charger cette liste.': (
+    'تعذر تحميل هذه القائمة.',
+    'Unable to load this list.'
+  ),
 };

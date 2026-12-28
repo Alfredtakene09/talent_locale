@@ -119,8 +119,11 @@ void main() {
     await app.pump(tester);
     await tester.tap(find.byTooltip('Menu').hitTestable());
     await tester.pumpAndSettle();
-    await tester.tap(find.descendant(
-        of: find.byType(AppMenu), matching: find.text('À propos')));
+    final about = find.descendant(
+        of: find.byType(AppMenu), matching: find.text('À propos'));
+    await tester.ensureVisible(about);
+    await tester.pumpAndSettle();
+    await tester.tap(about);
     await tester.pumpAndSettle();
     expect(find.textContaining('annuaire des talents près de chez vous'),
         findsOneWidget);

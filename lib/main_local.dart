@@ -7,6 +7,7 @@ import 'package:talents_local/language.dart';
 import 'package:talents_local/main.dart';
 import 'package:talents_local/services/auth_service.dart';
 import 'package:talents_local/services/favorites.dart';
+import 'package:talents_local/services/moderation_service.dart';
 import 'package:talents_local/services/photos.dart';
 import 'package:talents_local/services/profile_service.dart';
 import 'package:talents_local/services/zone.dart';
@@ -33,16 +34,22 @@ void main() async {
       .useFirestoreEmulator(host, 8080, automaticHostMapping: false);
   final photos = Photos();
   final prefs = await SharedPreferences.getInstance();
+  final profiles = ProfileService(photos: photos);
+  // --dart-define=GOOGLE=fredev.cd@gmail.com pour essayer l'administration.
+  const google =
+      String.fromEnvironment('GOOGLE', defaultValue: 'client@example.com');
   runApp(MyApp(
     // Le vrai choix de compte exige un projet Firebase : ici, un faux client.
     auth: AuthService(
-      googleIdToken: () async => '{"sub":"client-essai",'
-          '"email":"client@example.com","email_verified":true,'
+      googleIdToken: () async => '{"sub":"$google",'
+          '"email":"$google","email_verified":true,'
           '"name":"Client Essai"}',
     ),
     photos: photos,
-    profiles: ProfileService(photos: photos),
+    profiles: profiles,
+    moderation: ModerationService(profiles: profiles),
     favorites: Favorites(prefs),
+    blocked: Blocked(prefs),
     language: Language(prefs),
     zone: Zone(prefs, await phoneCountry()),
   ));

@@ -89,9 +89,11 @@ void main() {
   });
 
   testWidgets('créer une fiche en France', (tester) async {
+    await app.accept('lea');
     app.phoneCountry = 'FR';
     await app.pump(tester, auth: signedInAs('lea'));
     Future<void> tapVisible(Finder finder) async {
+      await app.accept('awa');
       await tester.ensureVisible(finder);
       await tester.pumpAndSettle();
       await tester.tap(finder);

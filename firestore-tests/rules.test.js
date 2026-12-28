@@ -14,6 +14,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  increment,
   query,
   serverTimestamp,
   setDoc,
@@ -26,7 +27,7 @@ import {
 setLogLevel('error');
 
 let env;
-const as = (uid) => env.authenticatedContext(uid).firestore();
+const as = (uid) => env.authenticatedContext(uid, { email: `${uid}@example.com`, email_verified: true }).firestore();
 const visitor = () => env.unauthenticatedContext().firestore();
 
 const profile = (overrides = {}) => ({
@@ -56,7 +57,41 @@ const without = (data, ...keys) =>
 
 const awa = (db) => doc(db, 'profiles/awa');
 const save = (data, uid = 'awa') => setDoc(awa(as(uid)), data);
-const publish = (data, uid = 'awa') => setDoc(doc(as(uid), 'profiles/awa/posts/p1'), data);
+/** Ajoute ou retire un contenu avec son compteur, comme l'app. */
+const counted = (db, kind, id, data, uid = 'awa') => {
+  const batch = writeBatch(db);
+  const ref = doc(db, 'profiles', uid, kind, id);
+  if (data) batch.set(ref, data);
+  else batch.delete(ref);
+  batch.set(doc(db, 'accounts', uid), { [kind]: increment(data ? 1 : -1), last: `${kind}/${id}` }, { merge: true });
+  return batch.commit();
+};
+const publish = (data, uid = 'awa', id = 'p1') => counted(as(uid), 'posts', id, data);
+const accept = (db, uid) => setDoc(doc(db, 'accounts', uid), { terms: 1, termsAt: serverTimestamp() }, { merge: true });
+/** Le talent supprime sa fiche en fermant son compte. */
+const close = (db, uid = 'awa') => {
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'accounts', uid), { closed: true }, { merge: true });
+  batch.delete(doc(db, 'profiles', uid));
+  return batch.commit();
+};
+const admin = () =>
+  env
+    .authenticatedContext('chef', {
+      email: 'fredev.cd@gmail.com',
+      email_verified: true,
+      firebase: { sign_in_provider: 'google.com', identities: { 'google.com': ['9'] } },
+    })
+    .firestore();
+const sanction = (status, uid = 'awa') =>
+  setDoc(doc(admin(), 'moderation', uid), {
+    status,
+    reason: 'Arnaque',
+    note: '',
+    name: 'Awa',
+    wasVisible: true,
+    at: serverTimestamp(),
+  });
 
 before(async () => {
   env = await initializeTestEnvironment({
@@ -66,6 +101,7 @@ before(async () => {
 });
 beforeEach(async () => {
   await env.clearFirestore();
+  for (const uid of ['awa', 'ben', 'zoe']) await accept(as(uid), uid);
 });
 after(() => env.cleanup());
 
@@ -101,7 +137,9 @@ test('fiche invalide refusée', async () => {
 
 test('fiche hors du Tchad, et ancienne app sans pays', async () => {
   await assertSucceeds(save(profile({ country: 'FR', province: 'Île-de-France', city: 'Paris' })));
-  await assertSucceeds(deleteDoc(awa(as('awa'))));
+});
+
+test('ancienne fiche sans pays', async () => {
   await assertSucceeds(save(without(profile(), 'country')));
 });
 
@@ -184,7 +222,7 @@ test('liens vidéo : sites connus seulement', async () => {
     'https://fb.watch/abc/',
     'https://www.instagram.com/reel/abc/',
   ].entries()) {
-    await assertSucceeds(setDoc(doc(as('awa'), `profiles/awa/posts/v${i}`), post({ videoUrl })));
+    await assertSucceeds(publish(post({ videoUrl }), 'awa', `v${i}`));
   }
 });
 
@@ -195,7 +233,9 @@ test('photos : lecture publique, écriture par le propriétaire', async () => {
     ...overrides,
   });
   const path = 'profiles/awa/photos/a1';
-  const send = (db, data) => setDoc(doc(db, path), data);
+  const send = (db, data) => counted(db, 'photos', 'a1', data);
+  await assertFails(send(as('awa'), photo(3)));
+  await save(profile());
   await assertFails(send(as('ben'), photo(3)));
   await assertFails(send(visitor(), photo(3)));
   for (const bad of [
@@ -209,38 +249,48 @@ test('photos : lecture publique, écriture par le propriétaire', async () => {
   }
   await assertSucceeds(send(as('awa'), photo(700 * 1024)));
   // Une nouvelle tentative renvoie la même photo au même endroit.
-  await assertSucceeds(send(as('awa'), photo(3)));
+  await assertSucceeds(setDoc(doc(as('awa'), path), photo(3)));
   await assertFails(send(as('ben'), photo(3)));
   await assertSucceeds(getDoc(doc(visitor(), path)));
+  await updateDoc(awa(as('awa')), { visible: false });
+  await assertFails(getDoc(doc(visitor(), path)));
   await assertFails(getDocs(collection(visitor(), 'profiles/awa/photos')));
   await assertFails(deleteDoc(doc(as('ben'), path)));
   await assertSucceeds(getDocs(collection(as('awa'), 'profiles/awa/photos')));
-  await assertSucceeds(deleteDoc(doc(as('awa'), path)));
+  await assertSucceeds(counted(as('awa'), 'photos', 'a1', null));
 });
 
-test('signalement : anonyme, contrôlé et illisible', async () => {
+test('signalement : connecté, un par contenu, lu par la seule administration', async () => {
   const report = (overrides = {}) => ({
     profileUid: 'awa',
     reason: 'Arnaque',
+    reporterUid: 'ben',
     createdAt: serverTimestamp(),
     ...overrides,
   });
-  const send = (data) => setDoc(doc(visitor(), 'reports/r1'), data);
+  const send = (data, id = 'ben_awa', db = as('ben')) => setDoc(doc(db, 'reports', id), data);
   await assertFails(send(report()));
   await save(profile());
+  await assertFails(send(report(), 'ben_awa', visitor()));
+  await assertFails(send(report(), 'autre'));
+  await assertFails(send(report({ reporterUid: 'zoe' }), 'zoe_awa'));
   for (const bad of [{ reason: 'Texte libre' }, { createdAt: new Date(0) }, { note: 'x' }]) {
     await assertFails(send(report(bad)));
   }
-  await assertFails(send(report({ reviewUid: 5 })));
-  await assertSucceeds(setDoc(doc(visitor(), 'reports/r2'), report({ reviewUid: 'ben' })));
+  await assertFails(send(report({ reviewUid: 'zoe' }), 'ben_awa_zoe'));
+  await rate(google('zoe'), 'zoe', review('zoe'), 1, 4);
+  await assertSucceeds(send(report({ reviewUid: 'zoe' }), 'ben_awa_zoe'));
   await assertSucceeds(send(report()));
-  await assertFails(send(report()));
-  await assertFails(getDoc(doc(as('awa'), 'reports/r1')));
-  await assertFails(getDocs(collection(visitor(), 'reports')));
+  await assertSucceeds(send(report()));
+  await assertFails(getDoc(doc(as('ben'), 'reports/ben_awa')));
+  await assertFails(getDocs(collection(as('awa'), 'reports')));
+  await assertFails(deleteDoc(doc(as('awa'), 'reports/ben_awa')));
+  await assertSucceeds(getDocs(collection(admin(), 'reports')));
+  await assertSucceeds(deleteDoc(doc(admin(), 'reports/ben_awa')));
 });
 
 const google = (uid) =>
-  env.authenticatedContext(uid, { firebase: { sign_in_provider: 'google.com', identities: { 'google.com': ['1'] } } }).firestore();
+  env.authenticatedContext(uid, { email: `${uid}@example.com`, email_verified: true, firebase: { sign_in_provider: 'google.com', identities: { 'google.com': ['1'] } } }).firestore();
 const review = (uid, overrides = {}) => ({
   authorUid: uid,
   authorName: 'Ben',
@@ -309,15 +359,19 @@ test("avis : le talent ne peut ni les effacer ni changer sa note", async () => {
   await assertFails(rate(as('awa'), 'ben', null, 0, 0));
   await assertSucceeds(updateDoc(awa(as('awa')), { name: 'Awa M.', updatedAt: serverTimestamp() }));
   // Compte supprimé : la fiche d'abord, puis ses avis.
-  await assertSucceeds(deleteDoc(awa(as('awa'))));
+  await assertFails(deleteDoc(awa(as('awa'))));
+  await assertSucceeds(close(as('awa')));
   await assertSucceeds(getDocs(collection(as('awa'), 'profiles/awa/reviews')));
   await assertSucceeds(deleteDoc(reviewOf(as('awa'), 'ben')));
+  // Recréer la fiche avec le même compte effacerait ses mauvais avis.
+  await accept(as('awa'), 'awa');
+  await assertFails(save(profile()));
 });
 
 test("avis : son auteur l'efface même si la fiche a disparu", async () => {
   await save(profile());
   await rate(google('ben'), 'ben', review('ben'), 1, 4);
-  await deleteDoc(awa(as('awa')));
+  await close(as('awa'));
   await assertFails(deleteDoc(reviewOf(google('zoe'), 'ben')));
   await assertSucceeds(deleteDoc(reviewOf(google('ben'), 'ben')));
 });
@@ -337,4 +391,115 @@ test('avis : fiche masquée, et retrouver ses propres avis', async () => {
 test('tout le reste est fermé', async () => {
   await assertFails(setDoc(doc(as('awa'), 'talents/t1'), { title: 'x' }));
   await assertFails(getDoc(doc(visitor(), 'users/awa')));
+});
+
+test('publier exige une adresse confirmée et les règles acceptées', async () => {
+  const unverified = env.authenticatedContext('awa', { email: 'awa@example.com', email_verified: false }).firestore();
+  await assertFails(setDoc(awa(unverified), profile()));
+  await assertFails(setDoc(doc(as('neuf'), 'profiles/neuf'), profile()));
+  await assertFails(setDoc(doc(as('neuf'), 'accounts/neuf'), { terms: 1, termsAt: serverTimestamp(), photos: -100 }));
+  await assertFails(accept(as('ben'), 'neuf'));
+  await assertSucceeds(accept(as('neuf'), 'neuf'));
+  await assertSucceeds(setDoc(doc(as('neuf'), 'profiles/neuf'), profile()));
+  await assertFails(getDoc(doc(as('ben'), 'accounts/neuf')));
+});
+
+test('contenus limités à 40, sans tricher sur le compteur', async () => {
+  await save(profile());
+  const db = as('awa');
+  const account = doc(db, 'accounts/awa');
+  await assertFails(setDoc(doc(db, 'profiles/awa/posts/p1'), post()));
+  await assertFails(updateDoc(account, { posts: -5, last: 'posts/p1' }));
+  await assertFails(updateDoc(account, { posts: 0, photos: -9, last: 'posts/p1' }));
+  await assertSucceeds(publish(post()));
+  // Deux ajouts pour un seul compté.
+  const two = writeBatch(db);
+  two.set(doc(db, 'profiles/awa/posts/p2'), post());
+  two.set(doc(db, 'profiles/awa/posts/p3'), post());
+  two.set(account, { posts: increment(1), last: 'posts/p2' }, { merge: true });
+  await assertFails(two.commit());
+  // Remettre le dernier contenu effacé, sans le compter.
+  await assertSucceeds(publish(null));
+  await assertFails(setDoc(doc(db, 'profiles/awa/posts/p1'), post()));
+  // Retirer du compteur un contenu toujours là.
+  await assertSucceeds(publish(post()));
+  await assertFails(updateDoc(account, { posts: 0, last: 'posts/p1' }));
+  await assertFails(deleteDoc(account));
+  await env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), 'accounts/awa'), { posts: 39 }));
+  await assertSucceeds(publish(post(), 'awa', 'p40'));
+  await assertFails(publish(post(), 'awa', 'p41'));
+});
+
+test('contenu d\'avant les compteurs : effaçable', async () => {
+  await save(profile());
+  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'profiles/awa/posts/vieux'), post()));
+  const db = as('awa');
+  const batch = writeBatch(db);
+  batch.delete(doc(db, 'profiles/awa/posts/vieux'));
+  batch.set(doc(db, 'accounts/awa'), { posts: 0, last: 'posts/vieux' }, { merge: true });
+  await assertSucceeds(batch.commit());
+});
+
+test('sanctions : masquée ou bannie, une fiche ne revient pas seule', async () => {
+  await save(profile());
+  await rate(google('ben'), 'ben', review('ben'), 1, 4);
+  await assertSucceeds(sanction('warned'));
+  await assertSucceeds(updateDoc(awa(as('awa')), { name: 'Awa M.' }));
+
+  await assertSucceeds(sanction('hidden'));
+  await assertSucceeds(updateDoc(awa(admin()), { visible: false }));
+  await assertFails(updateDoc(awa(as('awa')), { visible: true }));
+  await assertSucceeds(updateDoc(awa(as('awa')), { name: 'Awa corrigée' }));
+  await assertSucceeds(getDoc(doc(as('awa'), 'moderation/awa')));
+  await assertFails(getDoc(doc(as('ben'), 'moderation/awa')));
+  await assertFails(deleteDoc(doc(as('awa'), 'moderation/awa')));
+
+  await assertSucceeds(sanction('banned'));
+  await assertFails(updateDoc(awa(as('awa')), { name: 'Retour' }));
+  await assertFails(publish(post()));
+  await assertFails(
+    setDoc(doc(as('awa'), 'reports/awa_awa'), { profileUid: 'awa', reason: 'Arnaque', reporterUid: 'awa', createdAt: serverTimestamp() }),
+  );
+  // Effacer ses données reste un droit, mais ne lève pas la sanction.
+  await assertSucceeds(close(as('awa')));
+  await assertFails(save(profile()));
+});
+
+test('un banni ne donne plus d\'avis', async () => {
+  await save(profile());
+  await sanction('banned', 'ben');
+  await assertFails(rate(google('ben'), 'ben', review('ben'), 1, 4));
+});
+
+test("administration : pouvoirs limités, refusés à qui usurpe l'adresse", async () => {
+  await save(profile());
+  await publish(post());
+  await rate(google('ben'), 'ben', review('ben', { rating: 1 }), 1, 1);
+  await updateDoc(awa(as('awa')), { visible: false });
+  const fakes = [
+    { email: 'fredev.cd@gmail.com', email_verified: false, firebase: { sign_in_provider: 'google.com', identities: {} } },
+    { email: 'fredev.cd@gmail.com', email_verified: true, firebase: { sign_in_provider: 'password', identities: {} } },
+    { email: 'autre@gmail.com', email_verified: true, firebase: { sign_in_provider: 'google.com', identities: {} } },
+  ];
+  for (const token of fakes) {
+    const db = env.authenticatedContext('faux', token).firestore();
+    await assertFails(getDocs(collection(db, 'reports')));
+    await assertFails(getDoc(awa(db)));
+    await assertFails(updateDoc(awa(db), { category: 'Musique' }));
+    await assertFails(setDoc(doc(db, 'moderation/awa'), { status: 'banned' }));
+  }
+  const db = admin();
+  await assertSucceeds(getDocs(collection(db, 'profiles')));
+  await assertSucceeds(updateDoc(awa(db), { category: 'Musique', country: 'FR', province: 'Bretagne' }));
+  await assertFails(updateDoc(awa(db), { bio: 'Écrit par un autre.' }));
+  await assertFails(updateDoc(awa(db), { category: 'Inconnue' }));
+  await assertSucceeds(rate(db, 'ben', null, 0, 0));
+  await assertSucceeds(counted(db, 'posts', 'p1', null));
+  await assertSucceeds(deleteDoc(awa(db)));
+
+  const entry = { uid: 'awa', name: 'Awa', action: 'ban', reason: 'Arnaque', note: '', by: 'chef', at: serverTimestamp() };
+  await assertSucceeds(setDoc(doc(db, 'moderation_log/e1'), entry));
+  await assertFails(setDoc(doc(db, 'moderation_log/e1'), { ...entry, action: 'warn' }));
+  await assertFails(deleteDoc(doc(db, 'moderation_log/e1')));
+  await assertFails(getDoc(doc(as('awa'), 'moderation_log/e1')));
 });
