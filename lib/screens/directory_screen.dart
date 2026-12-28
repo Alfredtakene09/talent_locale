@@ -171,7 +171,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                   ),
                   Expanded(
                     child: Text(
-                      'Talents Locaux',
+                      'TALENTS LOCAUX',
                       style: Theme.of(context)
                           .textTheme
                           .headlineSmall
@@ -221,7 +221,11 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
     return _MenuPill<String>(
       icon: Icons.place_outlined,
       tooltip: context.tr('Choisir une région'),
-      label: region == null ? all : context.regionName(country, region),
+      label: region != null
+          ? context.regionName(country, region)
+          : country == 'TD'
+              ? context.tr('Provinces')
+              : context.tr('Régions'),
       selected: region != null,
       // '' : un menu ne sait pas renvoyer null.
       options: {
@@ -236,11 +240,14 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
   Widget _filters(List<Profile> profiles) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
+          // Toujours sur une ligne ; défile si un nom de pays est trop long.
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Wrap(spacing: 8, children: [
+            child: Row(spacing: 6, children: [
               ActionChip(
                 avatar: const Icon(Icons.public),
+                labelPadding: _pillPadding,
                 tooltip: context.tr('Choisir un pays'),
                 label: Text('${switch (_country) {
                   null => context.tr('Monde entier'),
@@ -290,6 +297,8 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
       );
 }
 
+const _pillPadding = EdgeInsetsDirectional.only(start: 6, end: 2);
+
 class _MenuPill<T> extends StatelessWidget {
   const _MenuPill({
     required this.icon,
@@ -316,6 +325,7 @@ class _MenuPill<T> extends StatelessWidget {
         ],
         child: Chip(
           avatar: Icon(icon),
+          labelPadding: _pillPadding,
           label: Text('$label ▾'),
           backgroundColor: selected
               ? Theme.of(context).colorScheme.secondaryContainer

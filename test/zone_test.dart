@@ -41,7 +41,7 @@ void main() {
     expect(find.text('Awa M.'), findsNothing);
     expect(find.text('Léa P.'), findsOneWidget);
     // Régions proposées : celles des fiches du pays.
-    await tester.tap(find.text('Toutes les régions ▾'));
+    await tester.tap(find.text('Régions ▾'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Bretagne').last);
     await tester.pumpAndSettle();

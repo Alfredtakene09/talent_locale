@@ -28,6 +28,11 @@ void main() {
     await app.pump(tester);
     expect(find.text('Awa M.'), findsOneWidget);
     expect(find.text('Issa D.'), findsOneWidget);
+    expect(find.text('TALENTS LOCAUX'), findsOneWidget);
+    expect({
+      for (final pill in ['Tchad ▾', 'Provinces ▾', 'Actifs ▾'])
+        tester.getCenter(find.text(pill)).dy
+    }, hasLength(1));
 
     await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Musique'));
     await tester.tap(find.widgetWithText(ChoiceChip, 'Musique'));
@@ -58,7 +63,7 @@ void main() {
   testWidgets('province sans résultat, puis filtres effacés', (tester) async {
     await addSamples();
     await app.pump(tester);
-    await tester.tap(find.textContaining('Toutes les provinces'));
+    await tester.tap(find.text('Provinces ▾'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Batha').last);
     await tester.pumpAndSettle();

@@ -46,6 +46,8 @@ const translations = <String, (String, String)>{
   ),
   'Effacer les filtres': ('مسح عوامل التصفية', 'Clear filters'),
   'Choisir une région': ('اختر منطقة', 'Choose a region'),
+  'Provinces': ('الولايات', 'Provinces'),
+  'Régions': ('المناطق', 'Regions'),
   'Toutes les régions': ('كل المناطق', 'All regions'),
   'Choisir un pays': ('اختر بلدا', 'Choose a country'),
   'Rechercher un pays': ('ابحث عن بلد', 'Search for a country'),
