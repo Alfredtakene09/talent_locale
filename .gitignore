@@ -54,3 +54,6 @@ app.*.map.json
 # Tests des règles Firestore
 node_modules/
 firestore-debug.log
+
+# Fichiers a diffuser
+/publication/

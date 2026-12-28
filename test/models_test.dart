@@ -74,4 +74,14 @@ void main() {
     expect(talentCategories, hasLength(13));
     expect(provinces, hasLength(23));
   });
+
+  test('initiales : lettres seulement', () {
+    String initials(String name) =>
+        Profile.fromMap('x', {'name': name}).initials;
+    expect(initials('Awa Mahamat'), 'AM');
+    expect(initials('Issa (exemple)'), 'IE');
+    expect(initials('  élodie - 23'), 'É');
+    expect(initials('محمد علي'), 'مع');
+    expect(initials('***'), '');
+  });
 }

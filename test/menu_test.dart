@@ -59,6 +59,11 @@ void main() {
     await openMenu(tester);
     await tapMenu(tester, 'À propos');
     expect(find.textContaining('Une application Fredev'), findsOneWidget);
+    await tester.tap(find.text('Fermer'));
+    await tester.pumpAndSettle();
+    await openMenu(tester);
+    await tapMenu(tester, 'Confidentialité');
+    expect(app.opened.single, privacyPolicy);
   });
 
   testWidgets('favoris : gardés après redémarrage, puis retirés',

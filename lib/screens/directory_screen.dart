@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:talents_local/models/profile.dart';
 import 'package:talents_local/services/profile_service.dart';
@@ -43,7 +44,25 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
       });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Column(children: [
+        // Fixe : les fiches ne passent pas sous l'heure en défilant.
+        AnnotatedRegion(
+          value: SystemUiOverlayStyle.light,
+          child: Container(
+            height: MediaQuery.paddingOf(context).top,
+            color: brandColor,
+          ),
+        ),
+        Expanded(
+          child: MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            child: _list(),
+          ),
+        ),
+      ]);
+
+  Widget _list() {
     return CustomScrollView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       slivers: [

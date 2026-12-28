@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:talents_local/main.dart';
 import 'package:talents_local/screens/favorites_screen.dart';
 import 'package:talents_local/screens/help_screen.dart';
 import 'package:talents_local/services/favorites.dart';
 import 'package:talents_local/theme.dart';
+
+final privacyPolicy =
+    Uri.parse('https://talent-local-3ea09.web.app/confidentialite.html');
 
 /// Ouvre le menu. Les onglets ont parfois leur propre Scaffold : le menu est
 /// sur le plus haut, celui de HomeShell.
@@ -112,6 +116,8 @@ class AppMenu extends StatelessWidget {
                 const Divider(indent: 20, endIndent: 20),
                 item(Icons.help_outline, 'Aide et conseils',
                     () => push(const HelpScreen())),
+                item(Icons.privacy_tip_outlined, 'Confidentialité',
+                    () => _openPrivacy(context)),
                 item(Icons.info_outline, 'À propos', () => _showAbout(context)),
               ],
             ),
@@ -119,6 +125,20 @@ class AppMenu extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _openPrivacy(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    var opened = false;
+    try {
+      opened = await context.read<OpenLink>()(privacyPolicy);
+    } catch (e) {
+      debugPrint('Lien non ouvert : $e');
+    }
+    if (!opened) {
+      messenger.showSnackBar(
+          SnackBar(content: Text('Page à consulter : $privacyPolicy')));
+    }
   }
 
   void _showAbout(BuildContext context) => showDialog<void>(

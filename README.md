@@ -56,6 +56,19 @@ Remplace les règles en place dans le projet indiqué :
 firestore-tests\node_modules\.bin\firebase deploy --only firestore --project talent-local-3ea09
 ```
 
+## Publier une version
+
+Augmenter `version` dans `pubspec.yaml` à chaque publication, puis :
+
+```powershell
+flutter build apk --release --split-per-abi
+flutter build appbundle --release
+```
+
+Les APK se partagent directement ; l'AAB est pour le Play Store. La signature vient de `android/key.properties` et `android/talents-locaux.jks`, absents de Git : **sans une copie de ces deux fichiers, aucune mise à jour de l'app n'est possible**. Sur le Play Store, ajouter aussi dans Firebase l'empreinte SHA-1 de la clé de Google Play, sinon la connexion Google échoue.
+
+La politique de confidentialité est dans `site/` : `firebase deploy --only hosting`.
+
 ## Icône
 
 `node design/icones/generer.mjs <dossier>` dessine les propositions et l'icône retenue en HTML, à capturer avec Edge ou Chrome (`--headless --screenshot`).

@@ -117,10 +117,11 @@ class Profile {
 
   String get initials => name
       .split(' ')
-      .where((word) => word.isNotEmpty)
+      .map((word) => RegExp(r'\p{L}', unicode: true).stringMatch(word))
+      .nonNulls
       .take(2)
-      .map((word) => String.fromCharCode(word.runes.first).toUpperCase())
-      .join();
+      .join()
+      .toUpperCase();
 }
 
 enum ProfileSort { recent, rating, name }
