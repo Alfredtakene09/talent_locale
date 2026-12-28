@@ -2,7 +2,7 @@
 
 Date : 2026-12-26. Statut : **validée le 2026-12-26**. Remplace la [conception du premier parcours](2026-12-26-premier-parcours-design.md).
 
-« Proposé » signale un choix fait par Claude, à corriger librement.
+« Proposé » signale un choix à confirmer.
 
 ## But
 

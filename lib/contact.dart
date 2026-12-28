@@ -1,15 +1,24 @@
-/// Indicatif ajouté à un numéro saisi sans lui (Tchad).
-const _countryCode = '235';
+import 'package:talents_local/countries.dart';
 
 /// Numéro au format international (ex. +23566000000), ou null s'il est
-/// inutilisable.
-String? internationalNumber(String input) {
+/// inutilisable. Sans indicatif, c'est un numéro de [country].
+String? internationalNumber(String input, String country) {
   final trimmed = input.trim();
   var digits = trimmed.replaceAll(RegExp(r'\D'), '');
   if (trimmed.startsWith('00')) {
     digits = digits.substring(2);
-  } else if (!trimmed.startsWith('+') && digits.length == 8) {
-    digits = '$_countryCode$digits';
+  } else if (!trimmed.startsWith('+')) {
+    final Country(:dialCode, :trunkPrefix, :lengths) = countries[country]!;
+    final local = digits
+        .substring(digits.startsWith(trunkPrefix) ? trunkPrefix.length : 0);
+    if (lengths.contains(local.length)) {
+      digits = '$dialCode$local';
+    } else if (lengths.contains(digits.length)) {
+      digits = '$dialCode$digits';
+    } else if (!digits.startsWith(dialCode) ||
+        !lengths.contains(digits.length - dialCode.length)) {
+      return null;
+    }
   }
   return digits.length < 8 || digits.length > 15 ? null : '+$digits';
 }

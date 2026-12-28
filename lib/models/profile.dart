@@ -56,6 +56,11 @@ class Profile {
   final String name;
   final String headline;
   final String category;
+
+  /// Code ISO 3166-1.
+  final String country;
+
+  /// Au Tchad, une des [provinces] ; ailleurs, texte libre.
   final String province;
   final String city;
   final String bio;
@@ -73,6 +78,7 @@ class Profile {
     required this.name,
     required this.headline,
     required this.category,
+    required this.country,
     required this.province,
     required this.city,
     required this.bio,
@@ -91,6 +97,8 @@ class Profile {
         name: map['name'] ?? '',
         headline: map['headline'] ?? '',
         category: map['category'] ?? '',
+        // Les premières fiches, toutes au Tchad, n'avaient pas de pays.
+        country: map['country'] ?? 'TD',
         province: map['province'] ?? '',
         city: map['city'] ?? '',
         bio: map['bio'] ?? '',
@@ -111,10 +119,13 @@ class Profile {
   /// Trois notes moyennes d'office : un seul 5 ne dépasse pas vingt avis à 4,8.
   double get _rank => (ratingSum + 3 * 3) / (ratingCount + 3);
 
-  /// Ville et province, écrite [provinceName] dans la langue de l'app.
+  /// Ville, province et pays éventuel, écrits dans la langue de l'app.
   /// « N'Djamena » plutôt que « N'Djamena, N'Djamena ».
-  String placeIn(String provinceName) =>
-      _fold(city) == _fold(province) ? provinceName : '$city, $provinceName';
+  String placeIn(String provinceName, [String? countryName]) => [
+        if (foldText(city) != foldText(province)) city,
+        provinceName,
+        if (countryName != null) countryName,
+      ].join(', ');
 
   String get initials => name
       .split(' ')
@@ -133,8 +144,14 @@ const _accents = {
   'ü': 'u', '’': "'",
 };
 
-String _fold(String text) => text.trim().toLowerCase().replaceAllMapped(
+/// Pour comparer sans accents ni majuscules.
+String foldText(String text) => text.trim().toLowerCase().replaceAllMapped(
     RegExp('[${_accents.keys.join()}]'), (m) => _accents[m[0]]!);
+
+/// Régions citées dans [profiles], une seule fois chacune.
+List<String> regionsOf(List<Profile> profiles) =>
+    {for (final p in profiles) foldText(p.province): p.province}.values.toList()
+      ..sort((a, b) => foldText(a).compareTo(foldText(b)));
 
 /// Chaque mot de [query] doit se trouver dans la fiche.
 List<Profile> filterProfiles(
@@ -144,16 +161,17 @@ List<Profile> filterProfiles(
   String? province,
   ProfileSort sort = ProfileSort.recent,
 }) {
-  final words = _fold(query).split(RegExp(r'\s+'));
+  final words = foldText(query).split(RegExp(r'\s+'));
+  final region = province == null ? null : foldText(province);
   return profiles.where((p) {
     if (category != null && p.category != category) return false;
-    if (province != null && p.province != province) return false;
-    final text = _fold('${p.name} ${p.headline} ${p.city} ${p.bio}');
+    if (region != null && foldText(p.province) != region) return false;
+    final text = foldText('${p.name} ${p.headline} ${p.city} ${p.bio}');
     return words.every(text.contains);
   }).toList()
     ..sort((a, b) => switch (sort) {
           ProfileSort.recent => b.updatedAt.compareTo(a.updatedAt),
           ProfileSort.rating => b._rank.compareTo(a._rank),
-          ProfileSort.name => _fold(a.name).compareTo(_fold(b.name)),
+          ProfileSort.name => foldText(a.name).compareTo(foldText(b.name)),
         });
 }

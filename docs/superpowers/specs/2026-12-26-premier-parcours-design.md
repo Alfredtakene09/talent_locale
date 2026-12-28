@@ -9,7 +9,7 @@ Aujourd'hui l'app ne démarre pas (Firebase non configuré) et ses écrans ne so
 
 **Réussi quand** : sur deux téléphones Android avec deux comptes, A publie une annonce, B la trouve et écrit à A, A voit le message et répond.
 
-« Proposé » signale un choix fait par Claude, à corriger librement.
+« Proposé » signale un choix à confirmer.
 
 ## Périmètre
 

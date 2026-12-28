@@ -11,6 +11,7 @@ import 'package:talents_local/services/auth_service.dart';
 import 'package:talents_local/services/favorites.dart';
 import 'package:talents_local/services/photos.dart';
 import 'package:talents_local/services/profile_service.dart';
+import 'package:talents_local/services/zone.dart';
 import 'package:talents_local/theme.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -37,6 +38,7 @@ void main() async {
     profiles: ProfileService(photos: photos),
     favorites: Favorites(prefs),
     language: Language(prefs),
+    zone: Zone(prefs, await phoneCountry()),
   ));
 }
 
@@ -48,6 +50,7 @@ class MyApp extends StatelessWidget {
     required this.profiles,
     required this.favorites,
     required this.language,
+    required this.zone,
     this.openLink = _openLink,
     this.shareText = _shareText,
   });
@@ -57,6 +60,7 @@ class MyApp extends StatelessWidget {
   final ProfileService profiles;
   final Favorites favorites;
   final Language language;
+  final Zone zone;
   final OpenLink openLink;
   final ShareText shareText;
 
@@ -69,6 +73,7 @@ class MyApp extends StatelessWidget {
         Provider.value(value: profiles),
         ChangeNotifierProvider.value(value: favorites),
         ChangeNotifierProvider.value(value: language),
+        ChangeNotifierProvider.value(value: zone),
         Provider.value(value: openLink),
         Provider.value(value: shareText),
       ],

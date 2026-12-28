@@ -9,6 +9,7 @@ import 'package:talents_local/services/auth_service.dart';
 import 'package:talents_local/services/favorites.dart';
 import 'package:talents_local/services/photos.dart';
 import 'package:talents_local/services/profile_service.dart';
+import 'package:talents_local/services/zone.dart';
 
 /// Essai sans projet Firebase : tout passe par les émulateurs du PC, que
 /// `essai-local.ps1` relie au téléphone par USB.
@@ -43,5 +44,6 @@ void main() async {
     profiles: ProfileService(photos: photos),
     favorites: Favorites(prefs),
     language: Language(prefs),
+    zone: Zone(prefs, await phoneCountry()),
   ));
 }

@@ -5,6 +5,7 @@ import 'package:talents_local/models/profile.dart';
 import 'package:talents_local/screens/profile_screen.dart';
 import 'package:talents_local/services/favorites.dart';
 import 'package:talents_local/widgets/common.dart';
+import 'package:talents_local/widgets/country_picker.dart';
 import 'package:talents_local/widgets/reviews.dart';
 
 /// Grille de fiches, à placer dans un CustomScrollView.
@@ -82,7 +83,7 @@ class _ProfileCard extends StatelessWidget {
                 children: [
                   line(profile.name, theme.textTheme.titleSmall),
                   line(profile.headline, theme.textTheme.bodySmall),
-                  line(profile.placeIn(context.tr(profile.province)), muted),
+                  line(context.placeOf(profile), muted),
                 ],
               ),
             ),

@@ -1,6 +1,6 @@
 # Talents Locaux
 
-Annuaire des talents : un visiteur cherche une personne par province et catégorie, puis la contacte directement, sans compte. Un talent s'inscrit pour publier sa fiche, ses photos, ses activités et ses liens vidéo.
+Annuaire des talents : un visiteur cherche une personne par pays, région et catégorie, puis la contacte directement, sans compte. Un talent s'inscrit pour publier sa fiche, ses photos, ses activités et ses liens vidéo.
 
 Android est la seule plateforme visée pour l'instant.
 
@@ -59,6 +59,10 @@ firestore-tests\node_modules\.bin\firebase deploy --only firestore --project tal
 ## Langues
 
 Français, arabe et anglais. Le code contient le français : `context.tr('Accueil')`. Les traductions sont dans `lib/translations.dart` ; un test échoue s'il en manque une. Catégories, provinces et motifs restent enregistrés en français.
+
+## Pays
+
+L'app montre d'abord les talents du pays où se trouve le téléphone (réseau mobile, sinon SIM, sinon langue ; jamais le GPS), puis un autre pays ou le monde entier au choix. Les provinces du Tchad sont une liste fixe ; ailleurs, le talent écrit sa région. `lib/countries.dart` (noms et indicatifs) est généré par `tool/pays.mjs`.
 
 ## Publier une version
 

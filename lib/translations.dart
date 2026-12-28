@@ -12,10 +12,10 @@ const translations = <String, (String, String)>{
   'À propos': ('حول التطبيق', 'About'),
   'Changer de langue': ('تغيير اللغة', 'Change language'),
   'Page à consulter : {}': ('الصفحة المطلوبة:\n{}', 'Page to visit: {}'),
-  'Talents Locaux est l\'annuaire des talents du Tchad. Trouvez un artisan, un artiste ou un professionnel près de vous, et contactez-le directement, sans créer de compte.\n\nVous avez un talent ? Publiez votre fiche, vos photos et vos activités.':
+  'Talents Locaux est l\'annuaire des talents près de chez vous, au Tchad et dans le monde. Trouvez un artisan, un artiste ou un professionnel et contactez-le directement, sans créer de compte.\n\nVous avez un talent ? Publiez votre fiche, vos photos et vos activités.':
       (
-    'Talents Locaux هو دليل المواهب في تشاد. ابحث عن حرفي أو فنان أو مهني قريب منك، وتواصل معه مباشرة دون إنشاء حساب.\n\nلديك موهبة؟ انشر ملفك وصورك وأنشطتك.',
-    'Talents Locaux is the directory of talents in Chad. Find a craftsperson, an artist or a professional near you, and contact them directly, without an account.\n\nDo you have a talent? Publish your profile, your photos and your activities.',
+    'Talents Locaux هو دليل المواهب القريبة منك، في تشاد وفي العالم. ابحث عن حرفي أو فنان أو مهني وتواصل معه مباشرة دون إنشاء حساب.\n\nلديك موهبة؟ انشر ملفك وصورك وأنشطتك.',
+    'Talents Locaux is the directory of talents near you, in Chad and around the world. Find a craftsperson, an artist or a professional and contact them directly, without an account.\n\nDo you have a talent? Publish your profile, your photos and your activities.',
   ),
   'Une application Fredev': ('تطبيق من Fredev', 'An app by Fredev'),
   'Nous contacter': ('اتصل بنا', 'Contact us'),
@@ -45,7 +45,17 @@ const translations = <String, (String, String)>{
     'No talent matches your search.',
   ),
   'Effacer les filtres': ('مسح عوامل التصفية', 'Clear filters'),
-  'Choisir une province': ('اختر ولاية', 'Choose a province'),
+  'Choisir une région': ('اختر منطقة', 'Choose a region'),
+  'Toutes les régions': ('كل المناطق', 'All regions'),
+  'Choisir un pays': ('اختر بلدا', 'Choose a country'),
+  'Rechercher un pays': ('ابحث عن بلد', 'Search for a country'),
+  'Monde entier': ('العالم كله', 'Worldwide'),
+  'Voir dans le monde entier': (
+    'البحث في العالم كله',
+    'Search worldwide',
+  ),
+  'Pays': ('البلد', 'Country'),
+  'Région ou province': ('المنطقة أو الولاية', 'Region or province'),
   'Toutes les provinces': ('كل الولايات', 'All provinces'),
   'Trier': ('ترتيب', 'Sort'),
   'Actifs': ('الأحدث', 'Active'),
@@ -412,13 +422,17 @@ const translations = <String, (String, String)>{
 
   // Aide
   'Trouver un talent': ('البحث عن موهبة', 'Find a talent'),
+  'Choisissez votre pays, un autre, ou le monde entier.': (
+    'اختر بلدك أو بلدا آخر أو العالم كله.',
+    'Choose your country, another one, or the whole world.',
+  ),
   'Cherchez un nom, un métier ou une ville.': (
     'ابحث باسم أو مهنة أو مدينة.',
     'Search for a name, a trade or a town.',
   ),
-  'Filtrez par province et par catégorie.': (
-    'صفِّ النتائج حسب الولاية والفئة.',
-    'Filter by province and category.',
+  'Filtrez par région et par catégorie.': (
+    'صفِّ النتائج حسب المنطقة والفئة.',
+    'Filter by region and category.',
   ),
   'Contactez la personne directement, sans créer de compte.': (
     'تواصل مع الشخص مباشرة دون إنشاء حساب.',

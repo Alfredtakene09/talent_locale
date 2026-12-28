@@ -98,7 +98,7 @@ void main() {
     await tester.tap(find.byTooltip('Partager cette fiche'));
     expect(
         app.shared.single,
-        "Awa M., Couturière (N'Djamena)\nWhatsApp : +23566000000\n"
+        "Awa M., Couturière (N'Djamena, Tchad)\nWhatsApp : +23566000000\n"
         'Trouvé sur Talents Locaux');
 
     await tester.tap(find.byTooltip('Signaler cette fiche'));

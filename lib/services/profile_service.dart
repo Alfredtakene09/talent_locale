@@ -21,12 +21,37 @@ class ProfileService {
   CollectionReference<Map<String, dynamic>> _posts(String uid) =>
       _doc(uid).collection('posts');
 
-  // shortcut: charge toutes les fiches, paginer au-delà de quelques centaines
-  Stream<List<Profile>> visibleProfiles() => _firestore
-      .collection('profiles')
-      .where('visible', isEqualTo: true)
-      .snapshots()
-      .map((s) => [for (final d in s.docs) Profile.fromMap(d.id, d.data())]);
+  /// Fiches visibles de [country], ou du monde entier.
+  // shortcut: les 300 plus récentes, paginer quand un pays les dépasse
+  Stream<List<Profile>> visibleProfiles({String? country}) {
+    var query =
+        _firestore.collection('profiles').where('visible', isEqualTo: true);
+    if (country != null) query = query.where('country', isEqualTo: country);
+    return query
+        .orderBy('updatedAt', descending: true)
+        .limit(300)
+        .snapshots()
+        .map((s) => [for (final d in s.docs) Profile.fromMap(d.id, d.data())]);
+  }
+
+  /// Fiches de [uids] encore visibles, quel que soit leur pays.
+  Future<List<Profile>> profilesOf(Iterable<String> uids) async {
+    final profiles = await Future.wait([
+      for (final uid in uids)
+        _doc(uid)
+            .get()
+            .then<Profile?>((d) =>
+                d.data() == null ? null : Profile.fromMap(d.id, d.data()!))
+            // Fiche masquée ou supprimée : les règles refusent sa lecture.
+            .catchError((Object _) => null,
+                test: (e) =>
+                    e is FirebaseException && e.code == 'permission-denied'),
+    ]).timeout(_timeout);
+    return [
+      for (final p in profiles)
+        if (p != null && p.visible) p
+    ];
+  }
 
   Stream<Profile?> profile(String uid) => _doc(uid)
       .snapshots()
@@ -135,6 +160,7 @@ class ProfileService {
         'name': profile.name,
         'headline': profile.headline,
         'category': profile.category,
+        'country': profile.country,
         'province': profile.province,
         'city': profile.city,
         'bio': profile.bio,

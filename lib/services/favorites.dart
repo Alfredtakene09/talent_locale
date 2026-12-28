@@ -9,6 +9,8 @@ class Favorites extends ChangeNotifier {
 
   late final Set<String> _uids = {...?_prefs.getStringList(_key)};
 
+  Iterable<String> get uids => _uids.toList();
+
   int get count => _uids.length;
 
   bool contains(String uid) => _uids.contains(uid);

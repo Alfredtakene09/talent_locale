@@ -15,15 +15,16 @@ class FavoritesScreen extends StatefulWidget {
 }
 
 class _FavoritesScreenState extends State<FavoritesScreen> {
-  late final _profiles = context.read<ProfileService>().visibleProfiles();
+  late final _profiles =
+      context.read<ProfileService>().profilesOf(context.read<Favorites>().uids);
 
   @override
   Widget build(BuildContext context) {
     final favorites = context.watch<Favorites>();
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('Mes favoris'))),
-      body: StreamBuilder<List<Profile>>(
-        stream: _profiles,
+      body: FutureBuilder<List<Profile>>(
+        future: _profiles,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return EmptyState(

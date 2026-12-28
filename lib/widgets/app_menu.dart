@@ -182,9 +182,9 @@ class AppMenu extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(context.tr(
-                  'Talents Locaux est l\'annuaire des talents du Tchad. '
-                  'Trouvez un artisan, un artiste ou un professionnel près de '
-                  'vous, et contactez-le directement, sans créer de compte.'
+                  'Talents Locaux est l\'annuaire des talents près de chez vous, au Tchad et dans le monde. '
+                  'Trouvez un artisan, un artiste ou un professionnel '
+                  'et contactez-le directement, sans créer de compte.'
                   '\n\n'
                   'Vous avez un talent ? Publiez votre fiche, vos photos et '
                   'vos activités.')),

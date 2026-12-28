@@ -33,6 +33,7 @@ const profile = (overrides = {}) => ({
   name: 'Awa',
   headline: 'Couturière',
   category: 'Couture et mode',
+  country: 'TD',
   province: "N'Djamena",
   city: "N'Djamena",
   bio: 'Tenues sur mesure et retouches.',
@@ -81,6 +82,9 @@ test('fiche invalide refusée', async () => {
     { headline: '' },
     { category: 'Inconnue' },
     { province: 'Paris' },
+    { country: 'FR', province: 'P' },
+    { country: 'France' },
+    { country: 33 },
     { city: 'x'.repeat(81) },
     { bio: 'court' },
     { visible: 'oui' },
@@ -93,6 +97,12 @@ test('fiche invalide refusée', async () => {
   ]) {
     await assertFails(save(profile(bad)));
   }
+});
+
+test('fiche hors du Tchad, et ancienne app sans pays', async () => {
+  await assertSucceeds(save(profile({ country: 'FR', province: 'Île-de-France', city: 'Paris' })));
+  await assertSucceeds(deleteDoc(awa(as('awa'))));
+  await assertSucceeds(save(without(profile(), 'country')));
 });
 
 test('au moins un contact obligatoire', async () => {

@@ -105,13 +105,18 @@ service cloud.firestore {
         return data.keys().hasAll(['name', 'headline', 'category', 'province',
               'city', 'bio', 'visible', 'createdAt', 'updatedAt'])
           && data.keys().hasOnly(['name', 'headline', 'category', 'province',
-              'city', 'bio', 'visible', 'createdAt', 'updatedAt',
+              'country', 'city', 'bio', 'visible', 'createdAt', 'updatedAt',
               'photoPath', 'whatsapp', 'phone', 'email', 'ratingCount',
               'ratingSum'])
           && isText(data.name, 2, 50)
           && isText(data.headline, 2, 60)
           && data.category in categories()
-          && data.province in provinces()
+          // Sans pays : ancienne version de l'app, au Tchad seulement.
+          && data.get('country', 'TD') is string
+          && data.get('country', 'TD').matches('^[A-Z]{2}$')
+          && (data.get('country', 'TD') == 'TD'
+              ? data.province in provinces()
+              : isText(data.province, 2, 80))
           && isText(data.city, 2, 80)
           && isText(data.bio, 10, 1000)
           && data.visible is bool

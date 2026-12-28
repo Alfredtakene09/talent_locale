@@ -14,6 +14,7 @@ import 'package:talents_local/services/auth_service.dart';
 import 'package:talents_local/services/favorites.dart';
 import 'package:talents_local/services/photos.dart';
 import 'package:talents_local/services/profile_service.dart';
+import 'package:talents_local/services/zone.dart';
 
 final onePixel = base64Decode(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
@@ -51,6 +52,7 @@ Profile sampleProfile(
   String name = 'Awa',
   String headline = 'Couturière',
   String category = 'Couture et mode',
+  String country = 'TD',
   String province = "N'Djamena",
   String city = "N'Djamena",
   String? photoPath,
@@ -65,6 +67,7 @@ Profile sampleProfile(
       name: name,
       headline: headline,
       category: category,
+      country: country,
       province: province,
       city: city,
       bio: 'Travail soigné, sur commande.',
@@ -87,6 +90,7 @@ class TestApp {
   final opened = <Uri>[];
   final shared = <String>[];
   bool canOpen = true;
+  String phoneCountry = 'TD';
   String? googleToken = 'jeton';
   late final profiles = ProfileService(photos: photos, firestore: db);
 
@@ -95,6 +99,7 @@ class TestApp {
     await tester.pumpWidget(MyApp(
       favorites: Favorites(prefs),
       language: Language(prefs),
+      zone: Zone(prefs, phoneCountry),
       shareText: (text) async => shared.add(text),
       auth: AuthService(
         auth: auth ?? MockFirebaseAuth(),

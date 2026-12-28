@@ -10,6 +10,7 @@ import 'package:talents_local/share_text.dart';
 import 'package:talents_local/theme.dart';
 import 'package:talents_local/video_link.dart';
 import 'package:talents_local/widgets/common.dart';
+import 'package:talents_local/widgets/country_picker.dart';
 import 'package:talents_local/widgets/profile_grid.dart';
 import 'package:talents_local/widgets/report.dart';
 import 'package:talents_local/widgets/reviews.dart';
@@ -61,7 +62,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
 Future<void> shareProfile(BuildContext context, Profile profile) async {
   try {
-    await context.read<ShareText>()(shareText(profile, context.tr));
+    await context.read<ShareText>()(shareText(
+        profile,
+        profile.placeIn(context.regionName(profile.country, profile.province),
+            context.countryName(profile.country)),
+        context.tr));
   } catch (e) {
     debugPrint('Partage impossible : $e');
     if (context.mounted) {
@@ -123,8 +128,7 @@ class _ProfileDetailsState extends State<ProfileDetails> {
                   textDirection: directionOf(profile.name),
                   textAlign: TextAlign.center,
                   style: theme.textTheme.headlineSmall),
-              Text(
-                  '${profile.headline} · ${profile.placeIn(context.tr(profile.province))}',
+              Text('${profile.headline} · ${context.placeOf(profile)}',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
               if (profile.ratingCount > 0)

@@ -12,12 +12,17 @@ class HelpScreen extends StatelessWidget {
           children: [
             _Section(context.tr('Trouver un talent'), [
               (
+                Icons.public,
+                context
+                    .tr('Choisissez votre pays, un autre, ou le monde entier.')
+              ),
+              (
                 Icons.search,
                 context.tr('Cherchez un nom, un métier ou une ville.')
               ),
               (
                 Icons.place_outlined,
-                context.tr('Filtrez par province et par catégorie.')
+                context.tr('Filtrez par région et par catégorie.')
               ),
               (
                 Icons.chat_outlined,

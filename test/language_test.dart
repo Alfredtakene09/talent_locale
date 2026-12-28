@@ -122,8 +122,8 @@ void main() {
     await tester.tap(find.descendant(
         of: find.byType(AppMenu), matching: find.text('À propos')));
     await tester.pumpAndSettle();
-    expect(
-        find.textContaining('annuaire des talents du Tchad'), findsOneWidget);
+    expect(find.textContaining('annuaire des talents près de chez vous'),
+        findsOneWidget);
     await tester.tap(find.text('fredev.cd@gmail.com'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('+235 61 56 57 20'));
@@ -160,6 +160,8 @@ void main() {
     await tester.tap(find.text('إغلاق'));
     await tester.pumpAndSettle();
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Awa M.'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Awa M.'));
     await tester.pumpAndSettle();

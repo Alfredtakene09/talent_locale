@@ -7,6 +7,8 @@ import 'package:talents_local/services/profile_service.dart';
 import 'package:talents_local/theme.dart';
 import 'package:talents_local/widgets/app_menu.dart';
 import 'package:talents_local/widgets/common.dart';
+import 'package:talents_local/services/zone.dart';
+import 'package:talents_local/widgets/country_picker.dart';
 import 'package:talents_local/widgets/profile_grid.dart';
 
 /// L'accueil : tous les talents visibles, sans compte.
@@ -19,21 +21,37 @@ class DirectoryScreen extends StatefulWidget {
 
 class _DirectoryScreenState extends State<DirectoryScreen> {
   late Stream<List<Profile>> _profiles;
+  late final _zone = context.read<Zone>();
+  late String? _country = _zone.country;
   final _search = TextEditingController();
   String? _category;
-  String? _province;
   ProfileSort _sort = ProfileSort.recent;
 
   @override
   void initState() {
     super.initState();
     _load();
+    _zone.addListener(_zoneChanged);
   }
 
-  void _load() => _profiles = context.read<ProfileService>().visibleProfiles();
+  void _load() => _profiles =
+      context.read<ProfileService>().visibleProfiles(country: _country);
+
+  void _zoneChanged() => setState(() {
+        if (_country == _zone.country) return;
+        _country = _zone.country;
+        _load();
+      });
+
+  Future<void> _chooseCountry() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final code = await pickCountry(context, world: true);
+    if (code != null) _zone.chooseCountry(code.isEmpty ? null : code);
+  }
 
   @override
   void dispose() {
+    _zone.removeListener(_zoneChanged);
     _search.dispose();
     super.dispose();
   }
@@ -41,7 +59,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
   void _clearFilters() => setState(() {
         _search.clear();
         _category = null;
-        _province = null;
+        _zone.chooseRegion(null);
       });
 
   @override
@@ -64,58 +82,67 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
       ]);
 
   Widget _list() {
-    return CustomScrollView(
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      slivers: [
-        SliverToBoxAdapter(child: _header()),
-        SliverToBoxAdapter(child: _filters()),
-        StreamBuilder<List<Profile>>(
-          stream: _profiles,
-          builder: (context, snapshot) {
-            if (snapshot.hasError) {
-              return _message(EmptyState(
-                icon: Icons.cloud_off_outlined,
-                text: context.tr('Impossible de charger les talents.'),
-                action: FilledButton(
-                  onPressed: () => setState(_load),
-                  child: Text(context.tr('Réessayer')),
-                ),
-              ));
-            }
-            if (!snapshot.hasData) {
-              return _message(const Center(child: CircularProgressIndicator()));
-            }
-            if (snapshot.data!.isEmpty) {
-              return _message(EmptyState(
-                icon: Icons.people_outline,
-                text: context.tr('Aucun talent pour le moment.\n'
-                    'Ajoutez le vôtre dans « Mon talent ».'),
-              ));
-            }
-            final profiles = filterProfiles(
-              snapshot.data!,
-              query: _search.text,
-              category: _category,
-              province: _province,
-              sort: _sort,
-            );
-            if (profiles.isEmpty) {
-              return _message(EmptyState(
-                icon: Icons.search_off,
-                text:
-                    context.tr('Aucun talent ne correspond à votre recherche.'),
-                action: OutlinedButton(
-                  onPressed: _clearFilters,
-                  child: Text(context.tr('Effacer les filtres')),
-                ),
-              ));
-            }
-            return ProfileGrid(profiles);
-          },
-        ),
-      ],
-    );
+    return StreamBuilder<List<Profile>>(
+        stream: _profiles,
+        builder: (context, snapshot) => CustomScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              slivers: [
+                SliverToBoxAdapter(child: _header()),
+                SliverToBoxAdapter(child: _filters(snapshot.data ?? [])),
+                _results(snapshot),
+              ],
+            ));
   }
+
+  Widget _results(AsyncSnapshot<List<Profile>> snapshot) {
+    if (snapshot.hasError) {
+      return _message(EmptyState(
+        icon: Icons.cloud_off_outlined,
+        text: context.tr('Impossible de charger les talents.'),
+        action: FilledButton(
+          onPressed: () => setState(_load),
+          child: Text(context.tr('Réessayer')),
+        ),
+      ));
+    }
+    // L'ancien pays reste dans snapshot pendant que le nouveau charge.
+    if (snapshot.connectionState == ConnectionState.waiting) {
+      return _message(const Center(child: CircularProgressIndicator()));
+    }
+    if (snapshot.data!.isEmpty) {
+      return _message(EmptyState(
+        icon: Icons.people_outline,
+        text: context.tr('Aucun talent pour le moment.\n'
+            'Ajoutez le vôtre dans « Mon talent ».'),
+        action: _country == null ? null : _worldButton(),
+      ));
+    }
+    final profiles = filterProfiles(
+      snapshot.data!,
+      query: _search.text,
+      category: _category,
+      province: _zone.region,
+      sort: _sort,
+    );
+    if (profiles.isEmpty) {
+      return _message(EmptyState(
+        icon: Icons.search_off,
+        text: context.tr('Aucun talent ne correspond à votre recherche.'),
+        action: Column(children: [
+          OutlinedButton(
+              onPressed: _clearFilters,
+              child: Text(context.tr('Effacer les filtres'))),
+          if (_country != null) _worldButton(),
+        ]),
+      ));
+    }
+    return ProfileGrid(profiles);
+  }
+
+  Widget _worldButton() => TextButton(
+        onPressed: () => _zone.chooseCountry(null),
+        child: Text(context.tr('Voir dans le monde entier')),
+      );
 
   Widget _message(Widget child) =>
       SliverFillRemaining(hasScrollBody: false, child: child);
@@ -186,25 +213,44 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
         ),
       );
 
-  Widget _filters() => Column(
+  Widget _regionPill(String country, List<Profile> profiles) {
+    final all = country == 'TD'
+        ? context.tr('Toutes les provinces')
+        : context.tr('Toutes les régions');
+    final region = _zone.region;
+    return _MenuPill<String>(
+      icon: Icons.place_outlined,
+      tooltip: context.tr('Choisir une région'),
+      label: region == null ? all : context.regionName(country, region),
+      selected: region != null,
+      // '' : un menu ne sait pas renvoyer null.
+      options: {
+        '': all,
+        for (final r in country == 'TD' ? provinces : regionsOf(profiles))
+          r: context.regionName(country, r),
+      },
+      onSelected: (value) => _zone.chooseRegion(value.isEmpty ? null : value),
+    );
+  }
+
+  Widget _filters(List<Profile> profiles) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: Wrap(spacing: 8, children: [
-              _MenuPill<String>(
-                icon: Icons.place_outlined,
-                tooltip: context.tr('Choisir une province'),
-                label: context.tr(_province ?? 'Toutes les provinces'),
-                selected: _province != null,
-                // '' : un menu ne sait pas renvoyer null.
-                options: {
-                  '': context.tr('Toutes les provinces'),
-                  for (final p in provinces) p: context.tr(p),
-                },
-                onSelected: (value) =>
-                    setState(() => _province = value.isEmpty ? null : value),
+              ActionChip(
+                avatar: const Icon(Icons.public),
+                tooltip: context.tr('Choisir un pays'),
+                label: Text('${switch (_country) {
+                  null => context.tr('Monde entier'),
+                  final code => context.countryName(code),
+                }} ▾'),
+                backgroundColor:
+                    Theme.of(context).colorScheme.secondaryContainer,
+                onPressed: _chooseCountry,
               ),
+              if (_country case final country?) _regionPill(country, profiles),
               _MenuPill<ProfileSort>(
                 icon: Icons.sort,
                 tooltip: context.tr('Trier'),

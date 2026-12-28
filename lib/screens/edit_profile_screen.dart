@@ -5,6 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:talents_local/language.dart';
 import 'package:talents_local/contact.dart';
+import 'package:talents_local/countries.dart';
+import 'package:talents_local/services/zone.dart';
+import 'package:talents_local/widgets/country_picker.dart';
 import 'package:talents_local/models/profile.dart';
 import 'package:talents_local/services/profile_service.dart';
 import 'package:talents_local/widgets/common.dart';
@@ -31,7 +34,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final _phone = TextEditingController(text: _old?.phone);
   late final _email = TextEditingController(text: _old?.email);
   late String? _category = _old?.category;
+  late String _country = _old?.country ?? context.read<Zone>().home;
   late String? _province = _old?.province;
+  late final _region = TextEditingController(text: _old?.province);
   late String? _photoPath = _old?.photoPath;
   Uint8List? _newPhoto;
   bool _busy = false;
@@ -41,6 +46,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     for (final c in [
       _name,
       _headline,
+      _region,
       _city,
       _bio,
       _whatsapp,
@@ -59,10 +65,22 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
-  String? _phoneError(String? value) =>
-      (value ?? '').trim().isNotEmpty && internationalNumber(value!) == null
-          ? context.tr('Numéro invalide')
-          : null;
+  bool get _inChad => _country == 'TD';
+
+  Future<void> _pickCountry() async {
+    final code = await pickCountry(context);
+    if (code == null || code == _country || !mounted) return;
+    setState(() {
+      _country = code;
+      _province = null;
+      _region.clear();
+    });
+  }
+
+  String? _phoneError(String? value) => (value ?? '').trim().isNotEmpty &&
+          internationalNumber(value!, _country) == null
+      ? context.tr('Numéro invalide')
+      : null;
 
   Future<void> _submit() async {
     if (_busy) return;
@@ -81,12 +99,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               name: _name.text.trim(),
               headline: _headline.text.trim(),
               category: _category!,
-              province: _province!,
+              country: _country,
+              province: _inChad ? _province! : _region.text.trim(),
               city: _city.text.trim(),
               bio: _bio.text.trim(),
               photoPath: _photoPath,
-              whatsapp: internationalNumber(_whatsapp.text),
-              phone: internationalNumber(_phone.text),
+              whatsapp: internationalNumber(_whatsapp.text, _country),
+              phone: internationalNumber(_phone.text, _country),
               email: email.isEmpty ? null : email,
               visible: _old?.visible ?? true,
               updatedAt: DateTime.now(),
@@ -168,8 +187,24 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             validator: textLength(context, 2, 60)),
         _choice(context.tr('Catégorie'), talentCategories, _category,
             (value) => _category = value),
-        _choice(context.tr('Province'), provinces, _province,
-            (value) => _province = value),
+        InkWell(
+          onTap: _busy ? null : _pickCountry,
+          borderRadius: BorderRadius.circular(12),
+          child: InputDecorator(
+            decoration: InputDecoration(
+              labelText: context.tr('Pays'),
+              suffixIcon: const Icon(Icons.arrow_drop_down),
+            ),
+            child: Text(context.countryName(_country)),
+          ),
+        ),
+        if (_inChad)
+          _choice(context.tr('Province'), provinces, _province,
+              (value) => _province = value)
+        else
+          _field(_region, context.tr('Région ou province'),
+              validator: textLength(context, 2, 80),
+              capitalization: TextCapitalization.words),
         _field(_city, context.tr('Ville'),
             validator: textLength(context, 2, 80),
             capitalization: TextCapitalization.words),
@@ -186,7 +221,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         _field(
           _whatsapp,
           'WhatsApp',
-          hint: context.tr('Ex. 66 00 00 00'),
+          hint: _inChad
+              ? context.tr('Ex. 66 00 00 00')
+              : '+${countries[_country]!.dialCode} …',
           keyboard: TextInputType.phone,
           validator: (value) =>
               [_whatsapp, _phone, _email].every((c) => c.text.trim().isEmpty)

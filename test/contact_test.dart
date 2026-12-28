@@ -11,14 +11,31 @@ void main() {
       '0023566000000',
       '23566000000',
     ]) {
-      expect(internationalNumber(input), '+23566000000', reason: input);
+      expect(internationalNumber(input, 'TD'), '+23566000000', reason: input);
     }
-    expect(internationalNumber('+33 6 12 34 56 78'), '+33612345678');
+    expect(internationalNumber('+33 6 12 34 56 78', 'TD'), '+33612345678');
+  });
+
+  test('numéro local complété selon le pays', () {
+    for (final (country, input, number) in [
+      ('FR', '06 12 34 56 78', '+33612345678'),
+      ('FR', '33612345678', '+33612345678'),
+      ('CI', '07 12 34 56 78', '+2250712345678'),
+      ('GA', '06 03 12 34', '+24106031234'),
+      ('DE', '0151 23456789', '+4915123456789'),
+      ('IN', '9198765432', '+919198765432'),
+      ('IN', '919876543210', '+919876543210'),
+      ('US', '(212) 555-0123', '+12125550123'),
+      ('US', '1 212 555 0123', '+12125550123'),
+    ]) {
+      expect(internationalNumber(input, country), number,
+          reason: '$country $input');
+    }
   });
 
   test('numéro inutilisable refusé', () {
     for (final input in ['', '660000', 'abc', '+1234567890123456']) {
-      expect(internationalNumber(input), isNull, reason: input);
+      expect(internationalNumber(input, 'TD'), isNull, reason: input);
     }
   });
 
